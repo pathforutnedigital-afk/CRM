@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Agency CRM</title>
+<style>
+:root{--bg:#f5f6f4;--card:#fff;--ink:#17201c;--mut:#667068;--line:#dde2dd;--acc:#0f766e;--accbg:#d9f0ec;--bad:#b42318;--badbg:#fde8e6;--warn:#92580a;--warnbg:#fdf0d5;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121816;--card:#1b2320;--ink:#e8eeea;--mut:#9aa89f;--line:#2c3733;--acc:#4fd1c0;--accbg:#183a35;--bad:#ff8a7a;--badbg:#3d1f1b;--warn:#f1b95c;--warnbg:#3a2d12;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121816;--card:#1b2320;--ink:#e8eeea;--mut:#9aa89f;--line:#2c3733;--acc:#4fd1c0;--accbg:#183a35;--bad:#ff8a7a;--badbg:#3d1f1b;--warn:#f1b95c;--warnbg:#3a2d12;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+.app{display:flex;min-height:100vh}
+nav{width:220px;background:var(--card);border-right:1px solid var(--line);padding:20px 12px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:4px}
+.brand{font-size:19px;font-weight:700;padding:4px 10px 16px;letter-spacing:-.01em}
+.brand span{color:var(--acc)}
+nav button.n{all:unset;cursor:pointer;padding:9px 12px;border-radius:8px;color:var(--mut);font-weight:500;display:flex;justify-content:space-between}
+nav button.n:hover{background:var(--bg)}
+nav button.n.on{background:var(--accbg);color:var(--acc);font-weight:600}
+nav button.n:focus-visible,.btn:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.bk{margin-top:auto;display:flex;flex-direction:column;gap:6px;font-size:13px}
+main{flex:1;padding:28px;max-width:1100px;min-width:0}
+h1{font-size:24px;margin:0 0 4px;letter-spacing:-.02em}
+.sub{color:var(--mut);margin:0 0 20px}
+.bar{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--acc);outline-offset:-1px}
+.bar input{max-width:280px}
+.btn{font:inherit;font-weight:600;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:8px}
+.btn.p{background:var(--acc);border-color:var(--acc);color:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .btn.p{color:#08211d}}
+.btn.s{padding:3px 9px;font-size:13px;font-weight:500}
+.btn.d{color:var(--bad)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:18px}
+.st{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+.st b{display:block;font-size:28px;line-height:1.1}
+.st span{color:var(--mut);font-size:13px}
+.st.bad b{color:var(--bad)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.pn{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
+.pn h2{font-size:16px;margin:0 0 10px}
+.it{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line);align-items:center}
+.it:first-of-type{border-top:0}
+.it small{color:var(--mut);display:block}
+.emp{color:var(--mut);padding:10px 0}
+a{color:var(--acc);font-size:13px;font-weight:600}
+.tw{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;min-width:640px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mut);font-weight:600;background:var(--bg)}
+tr:last-child td{border-bottom:0}
+td.tx{max-width:260px;white-space:pre-wrap}
+td select{padding:4px 6px;width:auto}
+.tg{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;background:var(--accbg);color:var(--acc);font-weight:600}
+.tg.bad{background:var(--badbg);color:var(--bad)}
+.tg.warn{background:var(--warnbg);color:var(--warn)}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}
+.md{background:var(--card);border-radius:12px;padding:20px;width:100%;max-width:480px;max-height:90vh;overflow:auto}
+.md h2{margin:0 0 12px}
+.md label{display:block;font-size:13px;color:var(--mut);margin:10px 0 3px}
+.ac{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+@media (max-width:760px){
+.app{display:block}
+nav{position:fixed;bottom:0;left:0;right:0;top:auto;width:auto;height:auto;flex-direction:row;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));border-right:0;border-top:1px solid var(--line);z-index:10;overflow-x:auto;gap:2px}
+nav button.n{padding:8px 10px;font-size:12px;white-space:nowrap}
+nav button.n i{display:none}
+.brand,.bk{display:none}
+main{padding:18px 14px 90px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+<nav id="nav"></nav>
+<main id="main"></main>
+</div>
+<div id="modal"></div>
+<script>
+const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let S={tasks:[],clients:[],calls:[],updates:[],leads:[],campaigns:[],invoices:[]};
+/* ===== DATABASE SETTINGS: paste your two values from Supabase here ===== */
+const SB_URL='https://qbpafjeuiqtdbqharrlo.supabase.co',SB_KEY='sb_publishable_P0H18u3ERWOw_yIqwY9ECw_nRVHRb9M';
+/* ======================================================================= */
+let tok='',snap={};
+try{tok=localStorage.getItem('sbtok')||''}catch(e){}
+const H=x=>Object.assign({apikey:SB_KEY,Authorization:'Bearer '+(tok||SB_KEY),'Content-Type':'application/json'},x||{});
+async function refresh(){
+let rt='';try{rt=localStorage.getItem('sbrt')||''}catch(e){}
+if(!rt)return false;
+const r=await fetch(SB_URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:rt})});
+if(!r.ok)return false;
+const j=await r.json();tok=j.access_token;
+try{localStorage.setItem('sbtok',tok);localStorage.setItem('sbrt',j.refresh_token)}catch(e){}
+return true}
+async function F(path,opt){
+opt=opt||{};
+let r=await fetch(SB_URL+path,Object.assign({},opt,{headers:H(opt.headers)}));
+if(r.status===401&&await refresh())r=await fetch(SB_URL+path,Object.assign({},opt,{headers:H(opt.headers)}));
+return r}
+async function load(){
+const r=await F('/rest/v1/records?select=id,kind,data&order=created_at.desc&limit=5000');
+if(r.status===401||r.status===403){login('Your session ended. Please log in again.');return false}
+if(!r.ok)throw new Error(r.status);
+const n={tasks:[],clients:[],calls:[],updates:[],leads:[],campaigns:[],invoices:[]};snap={};
+(await r.json()).forEach(x=>{if(n[x.kind]){const o=Object.assign({id:x.id},x.data);n[x.kind].push(o);snap[x.id]=JSON.stringify(o)}});
+S=n;return true}
+async function save(){
+const up=[],ups={},cur={};
+for(const k in S)S[k].forEach(r=>{const j=JSON.stringify(r);cur[r.id]=1;if(snap[r.id]!==j){const{id,...d}=r;up.push({id,kind:k,data:d});ups[id]=j}});
+const del=Object.keys(snap).filter(i=>!cur[i]);
+try{
+if(up.length){const r=await F('/rest/v1/records',{method:'POST',headers:{Prefer:'resolution=merge-duplicates'},body:JSON.stringify(up)});if(!r.ok)throw 0;Object.assign(snap,ups)}
+if(del.length){const r=await F('/rest/v1/records?id=in.('+del.map(encodeURIComponent).join(',')+')',{method:'DELETE'});if(!r.ok)throw 0;del.forEach(i=>delete snap[i])}
+flash('Saved')
+}catch(e){flash('Could not save. Check your internet connection and try again.',1)}}
+function flash(t,bad){const e=document.createElement('div');e.textContent=t;e.style.cssText='position:fixed;left:50%;bottom:90px;transform:translateX(-50%);padding:8px 16px;border-radius:8px;z-index:30;font-size:14px;background:'+(bad?'var(--bad)':'var(--ink)')+';color:var(--bg)';document.body.appendChild(e);setTimeout(()=>e.remove(),bad?4000:1500)}
+function login(msg){
+document.getElementById('nav').innerHTML='';
+document.getElementById('main').innerHTML=`<div class="md" style="margin:10vh auto"><h2>Agency CRM</h2><p class="sub">Log in with the email and password your admin created for you.</p><label>Email</label><input id="em" type="email" autocomplete="username"><label>Password</label><input id="pw" type="password" autocomplete="current-password"><div id="er" style="color:var(--bad);margin-top:8px">${esc(msg||'')}</div><div class="ac"><button class="btn p" id="lg">Log in</button></div></div>`}
+async function doLogin(){
+const er=document.getElementById('er');
+try{
+const r=await fetch(SB_URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({email:document.getElementById('em').value.trim(),password:document.getElementById('pw').value})});
+if(!r.ok){er.textContent='Wrong email or password.';return}
+const j=await r.json();tok=j.access_token;
+try{localStorage.setItem('sbtok',tok);localStorage.setItem('sbrt',j.refresh_token)}catch(e){}
+boot()}catch(e){er.textContent='Cannot reach the database. Check your internet connection.'}}
+document.addEventListener('click',e=>{if(e.target.id==='lg')doLogin()});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='pw')doLogin()});
+function logout(){tok='';try{localStorage.removeItem('sbtok');localStorage.removeItem('sbrt')}catch(e){}login()}
+async function boot(){
+if(!tok){login();return}
+document.getElementById('main').innerHTML='<p class="emp">Loading your data…</p>';
+try{if(await load())render()}catch(e){document.getElementById('main').innerHTML='<p class="emp">Cannot reach the database. Check your internet connection, and check the Supabase URL and key at the top of the script.</p>'}}
+setInterval(async()=>{
+if(!tok||document.getElementById('modal').innerHTML||/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))return;
+try{if(await load())render()}catch(e){}},30000);
+
+const M={
+tasks:{t:'Tasks',d:'Daily and weekly work, assigned to your team.',q:'status',f:[['title','Task','text'],['client','Client','client'],['assignee','Assigned to','text'],['due','Due date','date'],['priority','Priority',['Low','Medium','High']],['status','Status',['To Do','In Progress','Review','Done']]]},
+clients:{t:'Clients',d:'Everyone you work for, with contact details.',q:'status',f:[['name','Client / business','text'],['person','Contact person','text'],['phone','Phone','tel'],['email','Email','text'],['service','Services taken','text'],['budget','Monthly budget (₹)','number'],['status','Status',['Active','On hold','Closed']]]},
+calls:{t:'Call log',d:'Every client call, with the next follow-up date.',f:[['date','Date','date'],['client','Client','client'],['by','Called by','text'],['notes','What was discussed','area'],['followup','Next follow-up','date']]},
+updates:{t:'Daily updates',d:'What each person finished and what is still pending.',f:[['date','Date','date'],['member','Team member','text'],['done','Done today','area'],['pending','Pending','area']]},
+campaigns:{t:'Campaigns',d:'Ad campaigns per client, with spend, leads and cost per lead.',q:'status',f:[['name','Campaign','text'],['client','Client','client'],['platform','Platform',['Meta Ads','Google Ads','YouTube','Reels / Content','Other']],['start','Start date','date'],['spend','Ad spend (₹)','number'],['leadsn','Leads generated','number'],['cpl','Cost per lead','cpl'],['status','Status',['Planned','Running','Paused','Completed']]]},
+invoices:{t:'Invoices',d:'Bills you sent and payments received.',q:'status',f:[['no','Invoice no.','text'],['client','Client','client'],['amount','Amount (₹)','number'],['due','Due date','date'],['status','Status',['Pending','Paid']]]},
+leads:{t:'Leads',d:'Track new enquiries from first contact to closing.',q:'stage',f:[['name','Lead / business','text'],['phone','Phone','tel'],['source','Source',['Instagram','Facebook','Referral','Website','Call','Other']],['value','Expected value (₹)','number'],['next','Next action date','date'],['stage','Stage',['New','Contacted','Meeting','Proposal','Won','Lost']]]}
+};
+const ORDER=['dashboard','tasks','clients','calls','updates','leads','campaigns','invoices'];
+let view='dashboard',term='';
+function fmt(d){if(!d)return'';const x=new Date(d+'T00:00:00');return x.toLocaleDateString('en-IN',{day:'numeric',month:'short'})}
+function cell(k,f,r){
+const m=M[k],v=r[f[0]];
+if(f[2]==='tel'){const n=String(v||'').replace(/\D/g,'');return n?`${esc(v)} <a href="https://wa.me/${n.length===10?'91'+n:n}" target="_blank" rel="noopener">WhatsApp</a>`:''}
+if(f[2]==='cpl')return Number(r.leadsn)>0?'₹'+Math.round(Number(r.spend||0)/Number(r.leadsn)).toLocaleString('en-IN'):'';
+if(m.q===f[0])return`<select data-q="${r.id}" aria-label="${f[1]}">${f[2].map(o=>`<option${o===v?' selected':''}>${esc(o)}</option>`).join('')}</select>`;
+if(f[2]==='date'){const t=today(),late=v&&v<t&&['due','followup','next'].includes(f[0])&&!['Done','Paid','Won','Lost'].includes(r.status);return v?`<span class="${late?'tg bad':''}">${fmt(v)}</span>`:''}
+if(f[2]==='number')return v?(f[1].includes('₹')?'₹':'')+Number(v).toLocaleString('en-IN'):'';
+if(f[0]==='priority')return`<span class="tg ${v==='High'?'bad':v==='Medium'?'warn':''}">${esc(v)}</span>`;
+return esc(v)}
+function rows(k){
+const m=M[k],q=term.toLowerCase();
+const r=S[k].filter(x=>!q||JSON.stringify(x).toLowerCase().includes(q));
+if(!r.length)return`<tr><td colspan="${m.f.length+1}" class="emp">${S[k].length?'No matches. Try a different search.':'Nothing here yet. Click “Add new” to create your first entry.'}</td></tr>`;
+return r.map(x=>`<tr>${m.f.map(f=>`<td class="${f[2]==='area'?'tx':''}">${cell(k,f,x)}</td>`).join('')}<td style="white-space:nowrap"><button class="btn s" data-edit="${x.id}">Edit</button> <button class="btn s d" data-del="${x.id}">Delete</button></td></tr>`).join('')}
+function list(k){
+const m=M[k];
+return`<h1>${m.t}</h1><p class="sub">${m.d}</p><div class="bar"><input id="srch" placeholder="Search ${m.t.toLowerCase()}" value="${esc(term)}" aria-label="Search"><button class="btn p" data-add="1">Add new</button><button class="btn" data-csv="1">Export to Excel (CSV)</button></div><div class="tw"><table><thead><tr>${m.f.map(f=>`<th>${f[1]}</th>`).join('')}<th></th></tr></thead><tbody id="tb">${rows(k)}</tbody></table></div>`}
+function dash(){
+const t=today(),open=S.tasks.filter(x=>x.status!=='Done');
+const due=open.filter(x=>x.due===t),over=open.filter(x=>x.due&&x.due<t);
+const fu=S.calls.filter(x=>x.followup&&x.followup<=t&&!x.fdone);
+const act=S.clients.filter(x=>x.status==='Active').length;
+const pipe=S.leads.filter(x=>!['Won','Lost'].includes(x.stage));
+const val=pipe.reduce((a,x)=>a+Number(x.value||0),0);
+const pend=S.invoices.filter(x=>x.status!=='Paid'),pamt=pend.reduce((a,x)=>a+Number(x.amount||0),0),pover=pend.filter(x=>x.due&&x.due<t);
+const wl={};open.forEach(x=>{const a=x.assignee||'Unassigned';wl[a]=(wl[a]||0)+1});
+const tl=a=>a.length?a.map(x=>`<div class="it"><div>${esc(x.title)}<small>${esc(x.client||'No client')} · ${esc(x.assignee||'Unassigned')}${x.due<t?' · due '+fmt(x.due):''}</small></div><span class="tg ${x.priority==='High'?'bad':''}">${esc(x.status)}</span></div>`).join(''):'<div class="emp">All clear.</div>';
+return`<h1>Good ${new Date().getHours()<12?'morning':'day'}</h1><p class="sub">${new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'})}. Here is what needs attention.</p>
+<div class="grid"><div class="st"><b>${due.length}</b><span>Tasks due today</span></div><div class="st ${over.length?'bad':''}"><b>${over.length}</b><span>Overdue tasks</span></div><div class="st ${fu.length?'bad':''}"><b>${fu.length}</b><span>Follow-up calls due</span></div><div class="st"><b>${act}</b><span>Active clients</span></div><div class="st"><b>${pipe.length}</b><span>Open leads · ₹${val.toLocaleString('en-IN')}</span></div><div class="st ${pover.length?'bad':''}"><b>₹${pamt.toLocaleString('en-IN')}</b><span>Payments pending${pover.length?' · '+pover.length+' overdue':''}</span></div></div>
+<div class="two"><div class="pn"><h2>Due today</h2>${tl(due)}</div><div class="pn"><h2>Overdue</h2>${tl(over)}</div>
+<div class="pn"><h2>Calls to make</h2>${fu.length?fu.map(x=>`<div class="it"><div>${esc(x.client||'Unknown client')}<small>${esc(x.notes||'').slice(0,70)} · ${fmt(x.followup)}</small></div><button class="btn s" data-fdone="${x.id}">Mark done</button></div>`).join(''):'<div class="emp">No follow-ups pending.</div>'}</div>
+<div class="pn"><h2>Open work per person</h2>${Object.entries(wl).map(([a,n])=>`<div class="it"><div>${esc(a)}</div><span class="tg">${n} open</span></div>`).join('')||'<div class="emp">No open tasks.</div>'}</div>
+<div class="pn"><h2>Payments to collect</h2>${pend.length?pend.map(x=>`<div class="it"><div>${esc(x.client||'No client')}<small>${esc(x.no||'')} · due ${fmt(x.due)}</small></div><span class="tg ${x.due&&x.due<t?'bad':''}">₹${Number(x.amount||0).toLocaleString('en-IN')}</span></div>`).join(''):'<div class="emp">No pending payments.</div>'}</div>
+<div class="pn"><h2>Latest team updates</h2>${S.updates.slice(0,4).map(x=>`<div class="it"><div>${esc(x.member)}<small>${esc(x.done||'').slice(0,90)}</small></div><small>${fmt(x.date)}</small></div>`).join('')||'<div class="emp">No updates logged yet.</div>'}</div></div>`}
+function render(){
+document.getElementById('nav').innerHTML='<div class="brand">Agency<span>CRM</span></div>'+ORDER.map(k=>`<button class="n${k===view?' on':''}" data-nav="${k}">${k==='dashboard'?'Dashboard':M[k].t}<i>${k==='dashboard'?'':S[k].length}</i></button>`).join('')+'<div class="bk"><button class="btn s" data-backup="1">Download backup</button> <button class="btn s" data-logout="1">Log out</button><label class="btn s" style="text-align:center;cursor:pointer">Restore backup<input type="file" id="rst" accept=".json" hidden></label></div>';
+document.getElementById('main').innerHTML=view==='dashboard'?dash():list(view)}
+function form(id){
+const m=M[view],r=id?S[view].find(x=>x.id===id):{};
+const inp=f=>{const v=r[f[0]]!=null?r[f[0]]:(f[2]==='date'&&view!=='tasks'&&f[0]!=='followup'&&f[0]!=='next'?today():'');
+let h;
+if(f[2]==='area')h=`<textarea name="${f[0]}" rows="3">${esc(v)}</textarea>`;
+else if(f[2]==='client')h=`<select name="${f[0]}"><option value="">Select client</option>${S.clients.map(c=>`<option${c.name===v?' selected':''}>${esc(c.name)}</option>`).join('')}</select>`;
+else if(Array.isArray(f[2]))h=`<select name="${f[0]}">${f[2].map(o=>`<option${o===(v||f[2][0])?' selected':''}>${o}</option>`).join('')}</select>`;
+else h=`<input name="${f[0]}" type="${f[2]}" value="${esc(v)}">`;
+return`<label>${f[1]}</label>${h}`};
+document.getElementById('modal').innerHTML=`<div class="ov"><div class="md" role="dialog" aria-label="${m.t}"><h2>${id?'Edit':'Add'} · ${m.t}</h2><div id="ff">${m.f.filter(f=>f[2]!=='cpl').map(inp).join('')}</div><div id="er" style="color:var(--bad);margin-top:8px"></div><div class="ac"><button class="btn" data-close="1">Cancel</button><button class="btn p" data-save="${id||''}">Save</button></div></div></div>`;
+const f=document.querySelector('#ff input,#ff select');if(f)f.focus()}
+const close=()=>document.getElementById('modal').innerHTML='';
+function csv(){
+const m=M[view],q=a=>'"'+String(a==null?'':a).replace(/"/g,'""')+'"';
+const t=[m.f.map(f=>q(f[1])).join(',')].concat(S[view].map(r=>m.f.map(f=>q(r[f[0]])).join(','))).join('\n');
+dl('\ufeff'+t,view+'.csv','text/csv')}
+function dl(txt,name,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove()}
+document.addEventListener('click',e=>{
+const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+if(d.nav){view=d.nav;term='';render()}
+else if(d.add)form();
+else if(d.edit)form(d.edit);
+else if(d.close)close();
+else if(d.save!==undefined){
+const o={};document.querySelectorAll('#ff [name]').forEach(i=>o[i.name]=i.value.trim());
+if(!o[M[view].f[0][0]]){document.getElementById('er').textContent='Please fill in “'+M[view].f[0][1]+'”.';return}
+if(d.save)Object.assign(S[view].find(x=>x.id===d.save),o);else S[view].unshift(Object.assign({id:uid()},o));
+save();close();render()}
+else if(d.del){if(d.sure){S[view]=S[view].filter(x=>x.id!==d.del);save();render()}else{b.dataset.sure=1;b.textContent='Sure?'}}
+else if(d.fdone){S.calls.find(x=>x.id===d.fdone).fdone=1;save();render()}
+else if(d.csv)csv();else if(d.logout)logout();
+else if(d.backup)dl(JSON.stringify(S),'agency-crm-backup-'+today()+'.json','application/json')});
+document.addEventListener('change',e=>{
+const t=e.target;
+if(t.dataset.q){S[view].find(x=>x.id===t.dataset.q)[M[view].q]=t.value;save();render()}
+if(t.id==='rst'&&t.files[0]){const r=new FileReader();r.onload=()=>{try{Object.assign(S,JSON.parse(r.result));save();render()}catch(x){}};r.readAsText(t.files[0])}});
+document.addEventListener('input',e=>{if(e.target.id==='srch'){term=e.target.value;document.getElementById('tb').innerHTML=rows(view)}});
+boot();
+</script>
+</body>
+</html>

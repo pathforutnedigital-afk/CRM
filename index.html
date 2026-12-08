@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Agency CRM</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
 :root{--bg:#f5f6f4;--card:#fff;--ink:#17201c;--mut:#667068;--line:#dde2dd;--acc:#0f766e;--accbg:#d9f0ec;--bad:#b42318;--badbg:#fde8e6;--warn:#92580a;--warnbg:#fdf0d5;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121816;--card:#1b2320;--ink:#e8eeea;--mut:#9aa89f;--line:#2c3733;--acc:#4fd1c0;--accbg:#183a35;--bad:#ff8a7a;--badbg:#3d1f1b;--warn:#f1b95c;--warnbg:#3a2d12;color-scheme:dark}}
@@ -140,7 +141,7 @@ if(!tok||document.getElementById('modal').innerHTML||/INPUT|SELECT|TEXTAREA/.tes
 try{if(await load())render()}catch(e){}},30000);
 
 const M={
-tasks:{t:'Tasks',d:'Daily and weekly work, assigned to your team.',q:'status',f:[['title','Task','text'],['client','Client','client'],['assignee','Assigned to','member'],['due','Due date','date'],['priority','Priority',['Low','Medium','High']],['status','Status',['To Do','In Progress','Review','Done']]]},
+tasks:{t:'Tasks',d:'Daily and weekly work, assigned to your team.',q:'status',f:[['title','Task','text'],['tfor','Task for',['Team task','Client task']],['client','Client (for client tasks)','client'],['assignee','Assigned to','member'],['due','Due date','date'],['priority','Priority',['Low','Medium','High']],['status','Status',['To Do','In Progress','Review','Done']]]},
 clients:{t:'Clients',d:'Everyone you work for, with contact details.',q:'status',f:[['name','Client / business','text'],['person','Contact person','text'],['phone','Phone','tel'],['email','Email','text'],['service','Services taken','text'],['ptype','Payment type',['One-time','Monthly']],['budget','Amount (₹)','number'],['owner','Handled by','member'],['status','Status',['Active','On hold','Closed']]]},
 calls:{t:'Call log',d:'Every client call, with the next follow-up date.',f:[['date','Date','date'],['client','Client','client'],['by','Called by','member'],['notes','What was discussed','area'],['followup','Next follow-up','date']]},
 updates:{t:'Daily updates',d:'What each person finished and what is still pending.',f:[['date','Date','date'],['member','Team member','member'],['done','Done today','area'],['pending','Pending','area']]},
@@ -150,10 +151,11 @@ invoices:{t:'Invoices',d:'Bills you sent and payments received.',q:'status',f:[[
 leads:{t:'Leads',d:'Track new enquiries from first contact to closing.',q:'stage',f:[['name','Lead / business','text'],['phone','Phone','tel'],['source','Source',['Instagram','Facebook','Referral','Website','Call','Other']],['value','Expected / paid amount (₹)','number'],['owner','Handled by','member'],['next','Next action date','date'],['stage','Stage',['New','Contacted','Qualified','Meeting','Proposal','Paid','Lost']]]}
 };
 const ORDER=['dashboard','tasks','clients','calls','updates','leads','campaigns','invoices','team'];
-let view='dashboard',term='',mem='';
+let view='dashboard',term='',mem='',tab='';const kindOf=x=>x.tfor||(x.client?'Client task':'Team task');
 function fmt(d){if(!d)return'';const x=new Date(d+'T00:00:00');return x.toLocaleDateString('en-IN',{day:'numeric',month:'short'})}
 function cell(k,f,r){
 const m=M[k],v=r[f[0]];
+if(f[0]==='tfor')return`<span class="tg ${kindOf(r)==='Client task'?'':'warn'}">${kindOf(r)}</span>`;
 if(f[2]==='tel'){const n=String(v||'').replace(/\D/g,'');return n?`${esc(v)} <a href="https://wa.me/${n.length===10?'91'+n:n}" target="_blank" rel="noopener">WhatsApp</a>`:''}
 if(f[2]==='cpl')return Number(r.leadsn)>0?'₹'+Math.round(Number(r.spend||0)/Number(r.leadsn)).toLocaleString('en-IN'):'';
 if(m.q===f[0])return`<select data-q="${r.id}" aria-label="${f[1]}">${(f[2].includes(v)||!v?f[2]:f[2].concat(v)).map(o=>`<option${o===v?' selected':''}>${esc(o)}</option>`).join('')}</select>`;
@@ -163,12 +165,12 @@ if(f[0]==='priority')return`<span class="tg ${v==='High'?'bad':v==='Medium'?'war
 return esc(v)}
 function rows(k){
 const m=M[k],q=term.toLowerCase();
-const mk=(m.f.find(f=>f[2]==='member')||[])[0];const r=S[k].filter(x=>(!q||JSON.stringify(x).toLowerCase().includes(q))&&(!mem||!mk||x[mk]===mem));
+const mk=(m.f.find(f=>f[2]==='member')||[])[0];const r=S[k].filter(x=>(!q||JSON.stringify(x).toLowerCase().includes(q))&&(!mem||!mk||x[mk]===mem)&&(k!=='tasks'||!tab||kindOf(x)===tab));
 if(!r.length)return`<tr><td colspan="${m.f.length+1}" class="emp">${S[k].length?'No matches. Try a different search.':'Nothing here yet. Click “Add new” to create your first entry.'}</td></tr>`;
-return r.map(x=>`<tr>${m.f.map(f=>`<td class="${f[2]==='area'?'tx':''}">${cell(k,f,x)}</td>`).join('')}<td style="white-space:nowrap">${k==='leads'?(x.moved?'<span class="tg">Client ✓</span> ':['Qualified','Paid'].includes(x.stage)?`<button class="btn s p" data-move="${x.id}">Transfer to client</button> `:''):''}<button class="btn s" data-edit="${x.id}">Edit</button> <button class="btn s d" data-del="${x.id}">Delete</button></td></tr>`).join('')}
+return r.map(x=>`<tr>${m.f.map(f=>`<td class="${f[2]==='area'?'tx':''}">${cell(k,f,x)}</td>`).join('')}<td style="white-space:nowrap">${k==='leads'?(x.moved?'<span class="tg">Client ✓</span> ':['Qualified','Paid'].includes(x.stage)?`<button class="btn s p" data-move="${x.id}">Transfer to client</button> `:''):''}${k==='clients'?`<button class="btn s" data-calllog="${x.id}">Log call</button> `:''}<button class="btn s" data-edit="${x.id}">Edit</button> <button class="btn s d" data-del="${x.id}">Delete</button></td></tr>`).join('')}
 function list(k){
 const m=M[k];
-return`<h1>${m.t}</h1><p class="sub">${m.d}</p><div class="bar"><input id="srch" placeholder="Search ${m.t.toLowerCase()}" value="${esc(term)}" aria-label="Search">${m.f.some(f=>f[2]==='member')?`<select id="memf" style="max-width:200px" aria-label="Filter by team member"><option value="">All team members</option>${S.team.map(t=>`<option${t.name===mem?' selected':''}>${esc(t.name)}</option>`).join('')}</select>`:''}<button class="btn p" data-add="1">Add new</button><button class="btn" data-csv="1">Export to Excel (CSV)</button></div><div class="tw"><table><thead><tr>${m.f.map(f=>`<th>${f[1]}</th>`).join('')}<th></th></tr></thead><tbody id="tb">${rows(k)}</tbody></table></div>`}
+return`<h1>${m.t}</h1><p class="sub">${m.d}</p><div class="bar"><input id="srch" placeholder="Search ${m.t.toLowerCase()}" value="${esc(term)}" aria-label="Search">${m.f.some(f=>f[2]==='member')?`<select id="memf" style="max-width:200px" aria-label="Filter by team member"><option value="">All team members</option>${S.team.map(t=>`<option${t.name===mem?' selected':''}>${esc(t.name)}</option>`).join('')}</select>`:''}<button class="btn p" data-add="1">Add new</button><button class="btn" data-csv="1">Export to Excel (CSV)</button>${k==='leads'?`<label class="btn" style="cursor:pointer">Upload Excel<input type="file" id="xl" accept=".xlsx,.xls,.csv" hidden></label><button class="btn" data-tpl="1">Download template</button>`:''}</div>${k==='tasks'?`<div class="bar">${[['','All tasks'],['Team task','Team tasks'],['Client task','Client tasks']].map(t=>`<button class="btn s${tab===t[0]?' p':''}" data-tab="${t[0]}">${t[1]} (${S.tasks.filter(x=>!t[0]||kindOf(x)===t[0]).length})</button>`).join('')}</div>`:''}<div class="tw"><table><thead><tr>${m.f.map(f=>`<th>${f[1]}</th>`).join('')}<th></th></tr></thead><tbody id="tb">${rows(k)}</tbody></table></div>`}
 function dash(){
 const t=today(),open=S.tasks.filter(x=>x.status!=='Done');
 const due=open.filter(x=>x.due===t),over=open.filter(x=>x.due&&x.due<t);
@@ -178,7 +180,7 @@ const pipe=S.leads.filter(x=>!['Paid','Won','Lost'].includes(x.stage));
 const val=pipe.reduce((a,x)=>a+Number(x.value||0),0);
 const pend=S.invoices.filter(x=>x.status!=='Paid'),pamt=pend.reduce((a,x)=>a+Number(x.amount||0),0),pover=pend.filter(x=>x.due&&x.due<t);
 const wl={};open.forEach(x=>{const a=x.assignee||'Unassigned';wl[a]=(wl[a]||0)+1});
-const tl=a=>a.length?a.map(x=>`<div class="it"><div>${esc(x.title)}<small>${esc(x.client||'No client')} · ${esc(x.assignee||'Unassigned')}${x.due<t?' · due '+fmt(x.due):''}</small></div><span class="tg ${x.priority==='High'?'bad':''}">${esc(x.status)}</span></div>`).join(''):'<div class="emp">All clear.</div>';
+const tl=a=>a.length?a.map(x=>`<div class="it"><div>${esc(x.title)}<small>${esc(x.client||'Team task')} · ${esc(x.assignee||'Unassigned')}${x.due<t?' · due '+fmt(x.due):''}</small></div><span class="tg ${x.priority==='High'?'bad':''}">${esc(x.status)}</span></div>`).join(''):'<div class="emp">All clear.</div>';
 return`<h1>Good ${new Date().getHours()<12?'morning':'day'}</h1><p class="sub">${new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'})}. Here is what needs attention.</p>
 <div class="grid"><div class="st"><b>${due.length}</b><span>Tasks due today</span></div><div class="st ${over.length?'bad':''}"><b>${over.length}</b><span>Overdue tasks</span></div><div class="st ${fu.length?'bad':''}"><b>${fu.length}</b><span>Follow-up calls due</span></div><div class="st"><b>${act}</b><span>Active clients</span></div><div class="st"><b>${pipe.length}</b><span>Open leads · ₹${val.toLocaleString('en-IN')}</span></div><div class="st ${pover.length?'bad':''}"><b>₹${pamt.toLocaleString('en-IN')}</b><span>Payments pending${pover.length?' · '+pover.length+' overdue':''}</span></div></div>
 <div class="two"><div class="pn"><h2>Due today</h2>${tl(due)}</div><div class="pn"><h2>Overdue</h2>${tl(over)}</div>
@@ -189,8 +191,8 @@ return`<h1>Good ${new Date().getHours()<12?'morning':'day'}</h1><p class="sub">$
 function render(){
 document.getElementById('nav').innerHTML='<div class="brand">Agency<span>CRM</span></div>'+ORDER.map(k=>`<button class="n${k===view?' on':''}" data-nav="${k}">${k==='dashboard'?'Dashboard':M[k].t}<i>${k==='dashboard'?'':S[k].length}</i></button>`).join('')+'<div class="bk"><button class="btn s" data-backup="1">Download backup</button> <button class="btn s" data-logout="1">Log out</button><label class="btn s" style="text-align:center;cursor:pointer">Restore backup<input type="file" id="rst" accept=".json" hidden></label></div>';
 document.getElementById('main').innerHTML=view==='dashboard'?dash():list(view)}
-function form(id){
-const m=M[view],r=id?S[view].find(x=>x.id===id):{};
+function form(id,pre){
+const m=M[view],r=id?S[view].find(x=>x.id===id):(pre||{});
 const inp=f=>{const v=r[f[0]]!=null?r[f[0]]:(f[2]==='date'&&view!=='tasks'&&f[0]!=='followup'&&f[0]!=='next'?today():'');
 let h;
 if(f[2]==='area')h=`<textarea name="${f[0]}" rows="3">${esc(v)}</textarea>`;
@@ -208,29 +210,57 @@ dl('\ufeff'+t,view+'.csv','text/csv')}
 function dl(txt,name,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove()}
 document.addEventListener('click',e=>{
 const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-if(d.nav){view=d.nav;term='';mem='';render()}
-else if(d.add)form();
+if(d.nav){view=d.nav;term='';mem='';tab='';render()}
+else if(d.add)form(null,view==='tasks'&&tab?{tfor:tab}:null);
 else if(d.edit)form(d.edit);
 else if(d.close)close();
 else if(d.save!==undefined){
 const o={};document.querySelectorAll('#ff [name]').forEach(i=>o[i.name]=i.value.trim());
 if(!o[M[view].f[0][0]]){document.getElementById('er').textContent='Please fill in “'+M[view].f[0][1]+'”.';return}
+if(view==='tasks'&&o.tfor==='Client task'&&!o.client){document.getElementById('er').textContent='Please select the client for this client task.';return}
 if(d.save)Object.assign(S[view].find(x=>x.id===d.save),o);else S[view].unshift(Object.assign({id:uid()},o));
 save();close();render()}
 else if(d.del){if(d.sure){S[view]=S[view].filter(x=>x.id!==d.del);save();render()}else{b.dataset.sure=1;b.textContent='Sure?'}}
 else if(d.move){const l=S.leads.find(x=>x.id===d.move);
-S.clients.unshift({id:uid(),name:l.name,person:'',phone:l.phone||'',email:'',service:'',ptype:'One-time',budget:l.value||'',owner:l.owner||'',status:'Active'});
+const cid=uid();S.clients.unshift({id:cid,name:l.name,person:'',phone:l.phone||'',email:'',service:'',ptype:'One-time',budget:l.value||'',owner:l.owner||'',status:'Active'});
 l.moved=1;
 if(l.stage==='Paid'&&l.value)S.invoices.unshift({id:uid(),no:'Lead payment',client:l.name,amount:l.value,due:today(),owner:l.owner||'',status:'Paid'});
-save();render()}
+save();render();
+document.getElementById('modal').innerHTML=`<div class="ov"><div class="md"><h2>Moved to Clients</h2><p class="sub">${esc(l.name)} is now a client. Add this client to the Call log?</p><div class="ac"><button class="btn" data-close="1">Not now</button><button class="btn p" data-calllog="${cid}">Add to call log</button></div></div></div>`}
 else if(d.fdone){S.calls.find(x=>x.id===d.fdone).fdone=1;save();render()}
-else if(d.csv)csv();else if(d.logout)logout();
+else if(d.csv)csv();else if(d.logout)logout();else if(d.tpl)tpl();else if(d.tab!==undefined){tab=d.tab;render()}else if(d.calllog){const c=S.clients.find(x=>x.id===d.calllog);view='calls';term='';mem='';tab='';render();form(null,{client:c.name,by:c.owner||''})}
 else if(d.backup)dl(JSON.stringify(S),'agency-crm-backup-'+today()+'.json','application/json')});
 document.addEventListener('change',e=>{
-const t=e.target;if(t.id==='memf'){mem=t.value;document.getElementById('tb').innerHTML=rows(view);return}
+const t=e.target;if(t.id==='memf'){mem=t.value;document.getElementById('tb').innerHTML=rows(view);return}if(t.id==='xl'&&t.files[0]){importLeads(t.files[0]);t.value='';return}
 if(t.dataset.q){S[view].find(x=>x.id===t.dataset.q)[M[view].q]=t.value;save();render()}
 if(t.id==='rst'&&t.files[0]){const r=new FileReader();r.onload=()=>{try{Object.assign(S,JSON.parse(r.result));save();render()}catch(x){}};r.readAsText(t.files[0])}});
 document.addEventListener('input',e=>{if(e.target.id==='srch'){term=e.target.value;document.getElementById('tb').innerHTML=rows(view)}});
+function tpl(){dl('\ufeffName,Phone,Source,Amount,Handled by,Next action date,Stage\nSharma Traders,9876543210,Instagram,15000,Abhishek,2026-12-20,New\n','leads-template.csv','text/csv')}
+function toDate(v){v=String(v||'').trim();let m=v.match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return m[1]+'-'+m[2]+'-'+m[3];m=v.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})$/);if(!m)return '';return(m[3].length==2?'20'+m[3]:m[3])+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0')}
+function importLeads(file){
+if(typeof XLSX==='undefined'){flash('Excel reader could not load. Check your internet connection and refresh.',1);return}
+const fr=new FileReader();
+fr.onload=()=>{try{
+const wb=XLSX.read(fr.result,{type:'array'});
+const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:'',raw:false});
+const pick=(o,keys)=>{for(const h in o){const n=h.toLowerCase().replace(/[^a-z]/g,'');if(keys.some(k=>n.includes(k)))return String(o[h]).trim()}return ''};
+const SRC=['Instagram','Facebook','Referral','Website','Call','Other'],STG=['New','Contacted','Qualified','Meeting','Proposal','Paid','Lost'];
+const low=(L,v)=>L.find(x=>x.toLowerCase()===v.toLowerCase());
+const have=new Set(S.leads.map(x=>String(x.phone||'').replace(/\D/g,'').slice(-10)).filter(Boolean));
+let add=0,skip=0;
+rows.forEach(o=>{
+const name=pick(o,['name','business','company']);
+const phone=pick(o,['phone','mobile','whatsapp']);
+const p10=phone.replace(/\D/g,'').slice(-10);
+if(!name||(p10&&have.has(p10))){skip++;return}
+if(p10)have.add(p10);
+S.leads.unshift({id:uid(),name,phone,source:low(SRC,pick(o,['source']))||'Other',value:pick(o,['amount','value','price','budget']).replace(/[^\d.]/g,''),owner:pick(o,['handled','owner','assigned','member']),next:toDate(pick(o,['next','followup'])),stage:low(STG,pick(o,['stage','status']))||'New'});
+add++});
+save();render();
+flash(add+' leads added'+(skip?', '+skip+' skipped (no name, or phone already exists)':''))
+}catch(e){flash('Could not read this file. Use the template format.',1)}};
+fr.readAsArrayBuffer(file)}
+
 boot();
 </script>
 </body>

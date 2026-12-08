@@ -107,7 +107,7 @@ if(r.status===401||r.status===403){let t='';try{t=(await r.json()).message||''}c
 if(!r.ok)throw new Error(r.status);
 const n={tasks:[],clients:[],calls:[],updates:[],leads:[],campaigns:[],invoices:[],team:[]};snap={};
 (await r.json()).forEach(x=>{if(n[x.kind]){const o=Object.assign({id:x.id},x.data);n[x.kind].push(o);snap[x.id]=JSON.stringify(o)}});
-S=n;return true}
+await pullInbox(n);S=n;return true}
 async function save(){
 const up=[],ups={},cur={};
 for(const k in S)S[k].forEach(r=>{const j=JSON.stringify(r);cur[r.id]=1;if(snap[r.id]!==j){const{id,...d}=r;up.push({id,kind:k,data:d});ups[id]=j}});
@@ -141,22 +141,24 @@ if(!tok||document.getElementById('modal').innerHTML||/INPUT|SELECT|TEXTAREA/.tes
 try{if(await load())render()}catch(e){}},30000);
 
 const M={
-tasks:{t:'Tasks',d:'Daily and weekly work, assigned to your team.',q:'status',f:[['title','Task','text'],['tfor','Task for',['Team task','Client task']],['client','Client (for client tasks)','client'],['assignee','Assigned to','member'],['due','Due date','date'],['priority','Priority',['Low','Medium','High']],['status','Status',['To Do','In Progress','Review','Done']]]},
-clients:{t:'Clients',d:'Everyone you work for, with contact details.',q:'status',f:[['name','Client / business','text'],['person','Contact person','text'],['phone','Phone','tel'],['email','Email','text'],['service','Services taken','text'],['ptype','Payment type',['One-time','Monthly']],['budget','Amount (₹)','number'],['owner','Handled by','member'],['status','Status',['Active','On hold','Closed']]]},
-calls:{t:'Call log',d:'Every client call, with the next follow-up date.',f:[['date','Date','date'],['client','Client','client'],['by','Called by','member'],['notes','What was discussed','area'],['followup','Next follow-up','date']]},
+tasks:{t:'Tasks',d:'Daily and weekly work, assigned to your team.',q:'status',f:[['title','Task','text'],['tfor','Task for',['Team task','Client task']],['client','Client','client'],['assignee','Assigned to','member'],['due','Due date','date'],['priority','Priority',['Low','Medium','High']],['status','Status',['To Do','In Progress','Review','Done']]]},
+clients:{t:'Clients',d:'Everyone you work for, including wedding clients with package, advance and shoot details.',q:'status',h:['person','email','service','wpackage','crew','location','extra'],f:[['name','Client / business','text'],['ctype','Client type',['Wedding','Business / Ads','Other']],['person','Contact person','text'],['phone','Phone','tel'],['email','Email','text'],['service','Services taken','text'],['ptype','Payment type',['One-time','Monthly']],['budget','Package / total amount (₹)','number'],['advance','Advance paid (₹)','number'],['remaining','Remaining (₹)','rem'],['shoot','Date of shoot','date'],['crew','Team members required','number'],['location','Location','text'],['wpackage','Wedding package','text'],['extra','Additional details','area'],['owner','Handled by','member'],['status','Status',['Active','On hold','Closed']],['wd','Details','wdinfo']]},
+calls:{t:'Call log',d:'Every client call, with the next follow-up date.',f:[['date','Date','date'],['client','Client / lead','client'],['by','Called by','member'],['notes','What was discussed','area'],['followup','Next follow-up','date']]},
 updates:{t:'Daily updates',d:'What each person finished and what is still pending.',f:[['date','Date','date'],['member','Team member','member'],['done','Done today','area'],['pending','Pending','area']]},
 team:{t:'Team',d:'Your team members. Their names appear in a dropdown in every section.',f:[['name','Name','text'],['role','Role',['Sales','Content','Designer','Video editor','Ads manager','Manager','Other']],['phone','Phone','tel']]},
 campaigns:{t:'Campaigns',d:'Ad campaigns per client, with spend, leads and cost per lead.',q:'status',f:[['name','Campaign','text'],['client','Client','client'],['owner','Handled by','member'],['platform','Platform',['Meta Ads','Google Ads','YouTube','Reels / Content','Other']],['start','Start date','date'],['spend','Ad spend (₹)','number'],['leadsn','Leads generated','number'],['cpl','Cost per lead','cpl'],['status','Status',['Planned','Running','Paused','Completed']]]},
 invoices:{t:'Invoices',d:'Bills you sent and payments received.',q:'status',f:[['no','Invoice no.','text'],['client','Client','client'],['amount','Amount (₹)','number'],['due','Due date','date'],['owner','Handled by','member'],['status','Status',['Pending','Paid']]]},
-leads:{t:'Leads',d:'Track new enquiries from first contact to closing.',q:'stage',f:[['name','Lead / business','text'],['phone','Phone','tel'],['source','Source',['Instagram','Facebook','Referral','Website','Call','Other']],['value','Expected / paid amount (₹)','number'],['owner','Handled by','member'],['next','Next action date','date'],['stage','Stage',['New','Contacted','Qualified','Meeting','Proposal','Paid','Lost']]]}
+leads:{t:'Leads',d:'Track new enquiries from first contact to closing.',q:'stage',f:[['name','Lead / business','text'],['phone','Phone','tel'],['source','Source',['WhatsApp','Instagram','Facebook','Referral','Website','Call','Other']],['value','Expected / paid amount (₹)','number'],['owner','Handled by','member'],['note','Message / notes','area'],['next','Next action date','date'],['stage','Stage',['New','Contacted','Qualified','Meeting','Proposal','Paid','Lost']]]}
 };
 const ORDER=['dashboard','tasks','clients','calls','updates','leads','campaigns','invoices','team'];
-let view='dashboard',term='',mem='',tab='';const kindOf=x=>x.tfor||(x.client?'Client task':'Team task');
+let view='dashboard',term='',mem='',tab='';const kindOf=x=>x.tfor||(x.client?'Client task':'Team task');const vf=m=>m.f.filter(f=>!(m.h||[]).includes(f[0])&&!(m===M.tasks&&tab==='Team task'&&f[0]==='client'));
 function fmt(d){if(!d)return'';const x=new Date(d+'T00:00:00');return x.toLocaleDateString('en-IN',{day:'numeric',month:'short'})}
 function cell(k,f,r){
 const m=M[k],v=r[f[0]];
+if(f[2]==='rem'){if(!r.budget)return'';const d=Math.max(0,Number(r.budget)-Number(r.advance||0));return d?`<span class="tg warn">₹${d.toLocaleString('en-IN')}</span>`:'<span class="tg">Paid</span>'}
+if(f[2]==='wdinfo'){const a=r.ctype==='Wedding'?[r.wpackage,r.crew?r.crew+' team members':'',r.location,r.extra]:[r.service];return esc(a.filter(Boolean).join(' · '))}
 if(f[0]==='tfor')return`<span class="tg ${kindOf(r)==='Client task'?'':'warn'}">${kindOf(r)}</span>`;
-if(f[2]==='tel'){const n=String(v||'').replace(/\D/g,'');return n?`${esc(v)} <a href="https://wa.me/${n.length===10?'91'+n:n}" target="_blank" rel="noopener">WhatsApp</a>`:''}
+if(f[2]==='tel'){const n=String(v||'').replace(/\D/g,'');return n?`${esc(v)} <a href="https://wa.me/${n.length===10?'91'+n:n}${k==='leads'?'?text='+encodeURIComponent('Hi '+(r.name||'')+', thanks for contacting us. How can we help you?'):''}" target="_blank" rel="noopener">WhatsApp</a>`:''}
 if(f[2]==='cpl')return Number(r.leadsn)>0?'₹'+Math.round(Number(r.spend||0)/Number(r.leadsn)).toLocaleString('en-IN'):'';
 if(m.q===f[0])return`<select data-q="${r.id}" aria-label="${f[1]}">${(f[2].includes(v)||!v?f[2]:f[2].concat(v)).map(o=>`<option${o===v?' selected':''}>${esc(o)}</option>`).join('')}</select>`;
 if(f[2]==='date'){const t=today(),late=v&&v<t&&['due','followup','next'].includes(f[0])&&!['Done','Paid','Won','Lost'].includes(r.status);return v?`<span class="${late?'tg bad':''}">${fmt(v)}</span>`:''}
@@ -166,11 +168,11 @@ return esc(v)}
 function rows(k){
 const m=M[k],q=term.toLowerCase();
 const mk=(m.f.find(f=>f[2]==='member')||[])[0];const r=S[k].filter(x=>(!q||JSON.stringify(x).toLowerCase().includes(q))&&(!mem||!mk||x[mk]===mem)&&(k!=='tasks'||!tab||kindOf(x)===tab));
-if(!r.length)return`<tr><td colspan="${m.f.length+1}" class="emp">${S[k].length?'No matches. Try a different search.':'Nothing here yet. Click “Add new” to create your first entry.'}</td></tr>`;
-return r.map(x=>`<tr>${m.f.map(f=>`<td class="${f[2]==='area'?'tx':''}">${cell(k,f,x)}</td>`).join('')}<td style="white-space:nowrap">${k==='leads'?(x.moved?'<span class="tg">Client ✓</span> ':['Qualified','Paid'].includes(x.stage)?`<button class="btn s p" data-move="${x.id}">Transfer to client</button> `:''):''}${k==='clients'?`<button class="btn s" data-calllog="${x.id}">Log call</button> `:''}<button class="btn s" data-edit="${x.id}">Edit</button> <button class="btn s d" data-del="${x.id}">Delete</button></td></tr>`).join('')}
+if(!r.length)return`<tr><td colspan="${vf(m).length+1}" class="emp">${S[k].length?'No matches. Try a different search.':'Nothing here yet. Click “Add new” to create your first entry.'}</td></tr>`;
+return r.map(x=>`<tr>${vf(m).map(f=>`<td class="${f[2]==='area'?'tx':''}">${cell(k,f,x)}</td>`).join('')}<td style="white-space:nowrap">${k==='leads'?(x.moved?'<span class="tg">Client ✓</span> ':['Qualified','Paid'].includes(x.stage)?`<button class="btn s p" data-move="${x.id}">Transfer to client</button> `:''):''}${k==='leads'?`<button class="btn s" data-lcall="${x.id}">Log call</button> `:''}${k==='clients'?`<button class="btn s" data-calllog="${x.id}">Log call</button> `:''}<button class="btn s" data-edit="${x.id}">Edit</button> <button class="btn s d" data-del="${x.id}">Delete</button></td></tr>`).join('')}
 function list(k){
 const m=M[k];
-return`<h1>${m.t}</h1><p class="sub">${m.d}</p><div class="bar"><input id="srch" placeholder="Search ${m.t.toLowerCase()}" value="${esc(term)}" aria-label="Search">${m.f.some(f=>f[2]==='member')?`<select id="memf" style="max-width:200px" aria-label="Filter by team member"><option value="">All team members</option>${S.team.map(t=>`<option${t.name===mem?' selected':''}>${esc(t.name)}</option>`).join('')}</select>`:''}<button class="btn p" data-add="1">Add new</button><button class="btn" data-csv="1">Export to Excel (CSV)</button>${k==='leads'?`<label class="btn" style="cursor:pointer">Upload Excel<input type="file" id="xl" accept=".xlsx,.xls,.csv" hidden></label><button class="btn" data-tpl="1">Download template</button>`:''}</div>${k==='tasks'?`<div class="bar">${[['','All tasks'],['Team task','Team tasks'],['Client task','Client tasks']].map(t=>`<button class="btn s${tab===t[0]?' p':''}" data-tab="${t[0]}">${t[1]} (${S.tasks.filter(x=>!t[0]||kindOf(x)===t[0]).length})</button>`).join('')}</div>`:''}<div class="tw"><table><thead><tr>${m.f.map(f=>`<th>${f[1]}</th>`).join('')}<th></th></tr></thead><tbody id="tb">${rows(k)}</tbody></table></div>`}
+return`<h1>${m.t}</h1><p class="sub">${m.d}</p><div class="bar"><input id="srch" placeholder="Search ${m.t.toLowerCase()}" value="${esc(term)}" aria-label="Search">${m.f.some(f=>f[2]==='member')?`<select id="memf" style="max-width:200px" aria-label="Filter by team member"><option value="">All team members</option>${S.team.map(t=>`<option${t.name===mem?' selected':''}>${esc(t.name)}</option>`).join('')}</select>`:''}<button class="btn p" data-add="1">Add new</button><button class="btn" data-csv="1">Export to Excel (CSV)</button>${k==='leads'?`<label class="btn" style="cursor:pointer">Upload Excel<input type="file" id="xl" accept=".xlsx,.xls,.csv" hidden></label><button class="btn" data-tpl="1">Download template</button>`:''}</div>${k==='tasks'?`<div class="bar">${[['','All tasks'],['Team task','Team tasks'],['Client task','Client tasks']].map(t=>`<button class="btn s${tab===t[0]?' p':''}" data-tab="${t[0]}">${t[1]} (${S.tasks.filter(x=>!t[0]||kindOf(x)===t[0]).length})</button>`).join('')}</div>`:''}<div class="tw"><table><thead><tr>${vf(m).map(f=>`<th>${f[1]}</th>`).join('')}<th></th></tr></thead><tbody id="tb">${rows(k)}</tbody></table></div>`}
 function dash(){
 const t=today(),open=S.tasks.filter(x=>x.status!=='Done');
 const due=open.filter(x=>x.due===t),over=open.filter(x=>x.due&&x.due<t);
@@ -180,11 +182,13 @@ const pipe=S.leads.filter(x=>!['Paid','Won','Lost'].includes(x.stage));
 const val=pipe.reduce((a,x)=>a+Number(x.value||0),0);
 const pend=S.invoices.filter(x=>x.status!=='Paid'),pamt=pend.reduce((a,x)=>a+Number(x.amount||0),0),pover=pend.filter(x=>x.due&&x.due<t);
 const wl={};open.forEach(x=>{const a=x.assignee||'Unassigned';wl[a]=(wl[a]||0)+1});
+const shoots=S.clients.filter(x=>x.shoot&&x.shoot>=t).sort((a,b)=>a.shoot.localeCompare(b.shoot)).slice(0,5);
 const tl=a=>a.length?a.map(x=>`<div class="it"><div>${esc(x.title)}<small>${esc(x.client||'Team task')} · ${esc(x.assignee||'Unassigned')}${x.due<t?' · due '+fmt(x.due):''}</small></div><span class="tg ${x.priority==='High'?'bad':''}">${esc(x.status)}</span></div>`).join(''):'<div class="emp">All clear.</div>';
 return`<h1>Good ${new Date().getHours()<12?'morning':'day'}</h1><p class="sub">${new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'})}. Here is what needs attention.</p>
 <div class="grid"><div class="st"><b>${due.length}</b><span>Tasks due today</span></div><div class="st ${over.length?'bad':''}"><b>${over.length}</b><span>Overdue tasks</span></div><div class="st ${fu.length?'bad':''}"><b>${fu.length}</b><span>Follow-up calls due</span></div><div class="st"><b>${act}</b><span>Active clients</span></div><div class="st"><b>${pipe.length}</b><span>Open leads · ₹${val.toLocaleString('en-IN')}</span></div><div class="st ${pover.length?'bad':''}"><b>₹${pamt.toLocaleString('en-IN')}</b><span>Payments pending${pover.length?' · '+pover.length+' overdue':''}</span></div></div>
 <div class="two"><div class="pn"><h2>Due today</h2>${tl(due)}</div><div class="pn"><h2>Overdue</h2>${tl(over)}</div>
 <div class="pn"><h2>Calls to make</h2>${fu.length?fu.map(x=>`<div class="it"><div>${esc(x.client||'Unknown client')}<small>${esc(x.notes||'').slice(0,70)} · ${fmt(x.followup)}</small></div><button class="btn s" data-fdone="${x.id}">Mark done</button></div>`).join(''):'<div class="emp">No follow-ups pending.</div>'}</div>
+<div class="pn"><h2>Upcoming shoots</h2>${shoots.length?shoots.map(x=>{const rem=Math.max(0,Number(x.budget||0)-Number(x.advance||0));return`<div class="it"><div>${esc(x.name)}<small>${fmt(x.shoot)} · ${esc(x.location||'Location not set')}${x.crew?' · '+x.crew+' team':''}</small></div><span class="tg ${rem?'warn':''}">${!x.budget?'No amount':rem?'₹'+rem.toLocaleString('en-IN')+' due':'Paid'}</span></div>`}).join(''):'<div class="emp">No upcoming shoots. Add a shoot date in Clients.</div>'}</div>
 <div class="pn"><h2>Team overview</h2>${Object.keys(Object.assign({},...S.team.map(t=>({[t.name]:1})),wl)).map(a=>`<div class="it"><div>${esc(a)}<small>${S.leads.filter(x=>x.owner===a).length} leads · ${S.clients.filter(x=>x.owner===a).length} clients</small></div><span class="tg">${wl[a]||0} open tasks</span></div>`).join('')||'<div class="emp">Add your team in the Team tab.</div>'}</div>
 <div class="pn"><h2>Payments to collect</h2>${pend.length?pend.map(x=>`<div class="it"><div>${esc(x.client||'No client')}<small>${esc(x.no||'')} · due ${fmt(x.due)}</small></div><span class="tg ${x.due&&x.due<t?'bad':''}">₹${Number(x.amount||0).toLocaleString('en-IN')}</span></div>`).join(''):'<div class="emp">No pending payments.</div>'}</div>
 <div class="pn"><h2>Latest team updates</h2>${S.updates.slice(0,4).map(x=>`<div class="it"><div>${esc(x.member)}<small>${esc(x.done||'').slice(0,90)}</small></div><small>${fmt(x.date)}</small></div>`).join('')||'<div class="emp">No updates logged yet.</div>'}</div></div>`}
@@ -192,19 +196,20 @@ function render(){
 document.getElementById('nav').innerHTML='<div class="brand">Agency<span>CRM</span></div>'+ORDER.map(k=>`<button class="n${k===view?' on':''}" data-nav="${k}">${k==='dashboard'?'Dashboard':M[k].t}<i>${k==='dashboard'?'':S[k].length}</i></button>`).join('')+'<div class="bk"><button class="btn s" data-backup="1">Download backup</button> <button class="btn s" data-logout="1">Log out</button><label class="btn s" style="text-align:center;cursor:pointer">Restore backup<input type="file" id="rst" accept=".json" hidden></label></div>';
 document.getElementById('main').innerHTML=view==='dashboard'?dash():list(view)}
 function form(id,pre){
-const m=M[view],r=id?S[view].find(x=>x.id===id):(pre||{});
+const m=M[view],r0=id?S[view].find(x=>x.id===id):(pre||{}),r=view==='tasks'&&!r0.tfor?Object.assign({},r0,{tfor:kindOf(r0)}):r0;
 const inp=f=>{const v=r[f[0]]!=null?r[f[0]]:(f[2]==='date'&&view!=='tasks'&&f[0]!=='followup'&&f[0]!=='next'?today():'');
 let h;
 if(f[2]==='area')h=`<textarea name="${f[0]}" rows="3">${esc(v)}</textarea>`;
-else if(f[2]==='client'||f[2]==='member'){const L=(f[2]==='client'?S.clients:S.team).map(c=>c.name);if(v&&!L.includes(v))L.push(v);h=`<select name="${f[0]}"><option value="">Select ${f[2]==='client'?'client':'team member'}</option>${L.map(n=>`<option${n===v?' selected':''}>${esc(n)}</option>`).join('')}</select>`}
+else if(f[2]==='client'||f[2]==='member'){const L=(f[2]==='client'?S.clients.concat(view==='calls'?S.leads:[]):S.team).map(c=>c.name);if(v&&!L.includes(v))L.push(v);h=`<select name="${f[0]}"><option value="">Select ${f[2]==='client'?'client':'team member'}</option>${L.map(n=>`<option${n===v?' selected':''}>${esc(n)}</option>`).join('')}</select>`}
 else if(Array.isArray(f[2]))h=`<select name="${f[0]}">${(f[2].includes(v)||!v?f[2]:f[2].concat(v)).map(o=>`<option${o===(v||f[2][0])?' selected':''}>${o}</option>`).join('')}</select>`;
 else h=`<input name="${f[0]}" type="${f[2]}" value="${esc(v)}">`;
-return`<label>${f[1]}</label>${h}`};
-document.getElementById('modal').innerHTML=`<div class="ov"><div class="md" role="dialog" aria-label="${m.t}"><h2>${id?'Edit':'Add'} · ${m.t}</h2><div id="ff">${m.f.filter(f=>f[2]!=='cpl').map(inp).join('')}</div><div id="er" style="color:var(--bad);margin-top:8px"></div><div class="ac"><button class="btn" data-close="1">Cancel</button><button class="btn p" data-save="${id||''}">Save</button></div></div></div>`;
+const w=view==='clients'&&['wpackage','shoot','crew','location','extra'].includes(f[0]),c=view==='tasks'&&f[0]==='client';
+return`<div${w||c?` class="${w?'wd':'cd'}"${(w&&(r.ctype||'Wedding')!=='Wedding')||(c&&kindOf(r)!=='Client task')?' hidden':''}`:''}><label>${f[1]}</label>${h}</div>`};
+document.getElementById('modal').innerHTML=`<div class="ov"><div class="md" role="dialog" aria-label="${m.t}"><h2>${id?'Edit':'Add'} · ${m.t}</h2><div id="ff">${m.f.filter(f=>!['cpl','rem','wdinfo'].includes(f[2])).map(inp).join('')}</div><div id="er" style="color:var(--bad);margin-top:8px"></div><div class="ac"><button class="btn" data-close="1">Cancel</button><button class="btn p" data-save="${id||''}">Save</button></div></div></div>`;
 const f=document.querySelector('#ff input,#ff select');if(f)f.focus()}
 const close=()=>document.getElementById('modal').innerHTML='';
 function csv(){
-const m=M[view],q=a=>'"'+String(a==null?'':a).replace(/"/g,'""')+'"';
+const m0=M[view],m={f:m0.f.filter(f=>!['cpl','rem','wdinfo'].includes(f[2]))},q=a=>'"'+String(a==null?'':a).replace(/"/g,'""')+'"';
 const t=[m.f.map(f=>q(f[1])).join(',')].concat(S[view].map(r=>m.f.map(f=>q(r[f[0]])).join(','))).join('\n');
 dl('\ufeff'+t,view+'.csv','text/csv')}
 function dl(txt,name,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove()}
@@ -217,6 +222,7 @@ else if(d.close)close();
 else if(d.save!==undefined){
 const o={};document.querySelectorAll('#ff [name]').forEach(i=>o[i.name]=i.value.trim());
 if(!o[M[view].f[0][0]]){document.getElementById('er').textContent='Please fill in “'+M[view].f[0][1]+'”.';return}
+if(view==='tasks'&&o.tfor!=='Client task')o.client='';
 if(view==='tasks'&&o.tfor==='Client task'&&!o.client){document.getElementById('er').textContent='Please select the client for this client task.';return}
 if(d.save)Object.assign(S[view].find(x=>x.id===d.save),o);else S[view].unshift(Object.assign({id:uid()},o));
 save();close();render()}
@@ -228,10 +234,10 @@ if(l.stage==='Paid'&&l.value)S.invoices.unshift({id:uid(),no:'Lead payment',clie
 save();render();
 document.getElementById('modal').innerHTML=`<div class="ov"><div class="md"><h2>Moved to Clients</h2><p class="sub">${esc(l.name)} is now a client. Add this client to the Call log?</p><div class="ac"><button class="btn" data-close="1">Not now</button><button class="btn p" data-calllog="${cid}">Add to call log</button></div></div></div>`}
 else if(d.fdone){S.calls.find(x=>x.id===d.fdone).fdone=1;save();render()}
-else if(d.csv)csv();else if(d.logout)logout();else if(d.tpl)tpl();else if(d.tab!==undefined){tab=d.tab;render()}else if(d.calllog){const c=S.clients.find(x=>x.id===d.calllog);view='calls';term='';mem='';tab='';render();form(null,{client:c.name,by:c.owner||''})}
+else if(d.csv)csv();else if(d.logout)logout();else if(d.lcall){const l=S.leads.find(x=>x.id===d.lcall);view='calls';term='';mem='';tab='';render();form(null,{client:l.name,by:l.owner||''})}else if(d.tpl)tpl();else if(d.tab!==undefined){tab=d.tab;render()}else if(d.calllog){const c=S.clients.find(x=>x.id===d.calllog);view='calls';term='';mem='';tab='';render();form(null,{client:c.name,by:c.owner||''})}
 else if(d.backup)dl(JSON.stringify(S),'agency-crm-backup-'+today()+'.json','application/json')});
 document.addEventListener('change',e=>{
-const t=e.target;if(t.id==='memf'){mem=t.value;document.getElementById('tb').innerHTML=rows(view);return}if(t.id==='xl'&&t.files[0]){importLeads(t.files[0]);t.value='';return}
+const t=e.target;if(t.name==='ctype')document.querySelectorAll('#ff .wd').forEach(x=>x.hidden=t.value!=='Wedding');if(t.name==='tfor')document.querySelectorAll('#ff .cd').forEach(x=>x.hidden=t.value!=='Client task');if(t.id==='memf'){mem=t.value;document.getElementById('tb').innerHTML=rows(view);return}if(t.id==='xl'&&t.files[0]){importLeads(t.files[0]);t.value='';return}
 if(t.dataset.q){S[view].find(x=>x.id===t.dataset.q)[M[view].q]=t.value;save();render()}
 if(t.id==='rst'&&t.files[0]){const r=new FileReader();r.onload=()=>{try{Object.assign(S,JSON.parse(r.result));save();render()}catch(x){}};r.readAsText(t.files[0])}});
 document.addEventListener('input',e=>{if(e.target.id==='srch'){term=e.target.value;document.getElementById('tb').innerHTML=rows(view)}});
@@ -244,7 +250,7 @@ fr.onload=()=>{try{
 const wb=XLSX.read(fr.result,{type:'array'});
 const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:'',raw:false});
 const pick=(o,keys)=>{for(const h in o){const n=h.toLowerCase().replace(/[^a-z]/g,'');if(keys.some(k=>n.includes(k)))return String(o[h]).trim()}return ''};
-const SRC=['Instagram','Facebook','Referral','Website','Call','Other'],STG=['New','Contacted','Qualified','Meeting','Proposal','Paid','Lost'];
+const SRC=['WhatsApp','Instagram','Facebook','Referral','Website','Call','Other'],STG=['New','Contacted','Qualified','Meeting','Proposal','Paid','Lost'];
 const low=(L,v)=>L.find(x=>x.toLowerCase()===v.toLowerCase());
 const have=new Set(S.leads.map(x=>String(x.phone||'').replace(/\D/g,'').slice(-10)).filter(Boolean));
 let add=0,skip=0;
@@ -260,6 +266,33 @@ save();render();
 flash(add+' leads added'+(skip?', '+skip+' skipped (no name, or phone already exists)':''))
 }catch(e){flash('Could not read this file. Use the template format.',1)}};
 fr.readAsArrayBuffer(file)}
+
+async function pullInbox(n){
+try{
+const r=await F('/rest/v1/lead_inbox?select=*&order=created_at.asc&limit=300');
+if(!r.ok)return;
+const rows=await r.json();if(!rows.length)return;
+const before=JSON.stringify(n.leads);
+const d10=v=>String(v||'').replace(/\D/g,'').slice(-10);
+const SRC=['WhatsApp','Instagram','Facebook','Referral','Website','Call','Other'];
+const clients=new Set(n.clients.map(c=>d10(c.phone)).filter(Boolean));
+const by={},touched={};let fresh=0,upd=0;
+n.leads.forEach(l=>{const k=d10(l.phone);if(k&&!by[k])by[k]=l});
+rows.forEach(x=>{
+const k=d10(x.phone);
+if(k&&clients.has(k))return;
+const line=today()+': '+(x.message||'');
+let l=by[k];
+if(l){l.note=((l.note?l.note+'\n':'')+line).slice(-2000);if(!touched[l.id])upd++;touched[l.id]=l}
+else{l={id:uid(),name:x.name,phone:String(x.phone).startsWith('+')?x.phone:'+'+x.phone,source:SRC.find(v=>v.toLowerCase()===String(x.source||'').toLowerCase())||'WhatsApp',value:'',owner:'',note:line,next:today(),stage:'New'};n.leads.unshift(l);if(k)by[k]=l;touched[l.id]=l;fresh++}});
+const up=Object.values(touched);
+if(up.length){
+const w=await F('/rest/v1/records',{method:'POST',headers:{Prefer:'resolution=merge-duplicates'},body:JSON.stringify(up.map(({id,...d})=>({id,kind:'leads',data:d})))});
+if(!w.ok){n.leads=JSON.parse(before);return}
+up.forEach(o=>{snap[o.id]=JSON.stringify(o)})}
+await F('/rest/v1/lead_inbox?id=in.('+rows.map(x=>x.id).join(',')+')',{method:'DELETE'});
+if(fresh||upd)flash(fresh+(fresh===1?' new lead':' new leads')+' from WhatsApp'+(upd?', '+upd+' updated':''))
+}catch(e){}}
 
 boot();
 </script>

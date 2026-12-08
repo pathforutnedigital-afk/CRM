@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Agency CRM</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
 <style>
 :root{--bg:#f5f6f4;--card:#fff;--ink:#17201c;--mut:#667068;--line:#dde2dd;--acc:#0f766e;--accbg:#d9f0ec;--bad:#b42318;--badbg:#fde8e6;--warn:#92580a;--warnbg:#fdf0d5;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121816;--card:#1b2320;--ink:#e8eeea;--mut:#9aa89f;--line:#2c3733;--acc:#4fd1c0;--accbg:#183a35;--bad:#ff8a7a;--badbg:#3d1f1b;--warn:#f1b95c;--warnbg:#3a2d12;color-scheme:dark}}
@@ -150,7 +152,7 @@ campaigns:{t:'Campaigns',d:'Ad campaigns per client, with spend, leads and cost 
 invoices:{t:'Invoices',d:'Bills you sent and payments received.',q:'status',f:[['no','Invoice no.','text'],['client','Client','client'],['amount','Amount (₹)','number'],['due','Due date','date'],['owner','Handled by','member'],['status','Status',['Pending','Paid']]]},
 leads:{t:'Leads',d:'Track new enquiries from first contact to closing.',q:'stage',f:[['name','Lead / business','text'],['phone','Phone','tel'],['source','Source',['WhatsApp','Instagram','Facebook','Referral','Website','Call','Other']],['value','Expected / paid amount (₹)','number'],['owner','Handled by','member'],['note','Message / notes','area'],['next','Next action date','date'],['stage','Stage',['New','Contacted','Qualified','Meeting','Proposal','Paid','Lost']]]}
 };
-const ORDER=['dashboard','tasks','clients','calls','updates','leads','campaigns','invoices','team'];
+const ORDER=['dashboard','tasks','clients','calls','updates','leads','quote','campaigns','invoices','team'];
 let view='dashboard',term='',mem='',tab='';const kindOf=x=>x.tfor||(x.client?'Client task':'Team task');const vf=m=>m.f.filter(f=>!(m.h||[]).includes(f[0])&&!(m===M.tasks&&tab==='Team task'&&f[0]==='client'));
 function fmt(d){if(!d)return'';const x=new Date(d+'T00:00:00');return x.toLocaleDateString('en-IN',{day:'numeric',month:'short'})}
 function cell(k,f,r){
@@ -193,8 +195,8 @@ return`<h1>Good ${new Date().getHours()<12?'morning':'day'}</h1><p class="sub">$
 <div class="pn"><h2>Payments to collect</h2>${pend.length?pend.map(x=>`<div class="it"><div>${esc(x.client||'No client')}<small>${esc(x.no||'')} · due ${fmt(x.due)}</small></div><span class="tg ${x.due&&x.due<t?'bad':''}">₹${Number(x.amount||0).toLocaleString('en-IN')}</span></div>`).join(''):'<div class="emp">No pending payments.</div>'}</div>
 <div class="pn"><h2>Latest team updates</h2>${S.updates.slice(0,4).map(x=>`<div class="it"><div>${esc(x.member)}<small>${esc(x.done||'').slice(0,90)}</small></div><small>${fmt(x.date)}</small></div>`).join('')||'<div class="emp">No updates logged yet.</div>'}</div></div>`}
 function render(){
-document.getElementById('nav').innerHTML='<div class="brand">Agency<span>CRM</span></div>'+ORDER.map(k=>`<button class="n${k===view?' on':''}" data-nav="${k}">${k==='dashboard'?'Dashboard':M[k].t}<i>${k==='dashboard'?'':S[k].length}</i></button>`).join('')+'<div class="bk"><button class="btn s" data-backup="1">Download backup</button> <button class="btn s" data-logout="1">Log out</button><label class="btn s" style="text-align:center;cursor:pointer">Restore backup<input type="file" id="rst" accept=".json" hidden></label></div>';
-document.getElementById('main').innerHTML=view==='dashboard'?dash():list(view)}
+document.getElementById('nav').innerHTML='<div class="brand">Agency<span>CRM</span></div>'+ORDER.map(k=>`<button class="n${k===view?' on':''}" data-nav="${k}">${k==='dashboard'?'Dashboard':k==='quote'?'Wedding quote':M[k].t}<i>${k==='dashboard'||k==='quote'?'':S[k].length}</i></button>`).join('')+'<div class="bk"><button class="btn s" data-backup="1">Download backup</button> <button class="btn s" data-logout="1">Log out</button><label class="btn s" style="text-align:center;cursor:pointer">Restore backup<input type="file" id="rst" accept=".json" hidden></label></div>';
+document.getElementById('main').innerHTML=view==='dashboard'?dash():view==='quote'?quoteUI():list(view)}
 function form(id,pre){
 const m=M[view],r0=id?S[view].find(x=>x.id===id):(pre||{}),r=view==='tasks'&&!r0.tfor?Object.assign({},r0,{tfor:kindOf(r0)}):r0;
 const inp=f=>{const v=r[f[0]]!=null?r[f[0]]:(f[2]==='date'&&view!=='tasks'&&f[0]!=='followup'&&f[0]!=='next'?today():'');
@@ -293,6 +295,99 @@ up.forEach(o=>{snap[o.id]=JSON.stringify(o)})}
 await F('/rest/v1/lead_inbox?id=in.('+rows.map(x=>x.id).join(',')+')',{method:'DELETE'});
 if(fresh||upd)flash(fresh+(fresh===1?' new lead':' new leads')+' from WhatsApp'+(upd?', '+upd+' updated':''))
 }catch(e){}}
+
+/* ===== WEDDING QUOTE CALCULATOR ===== */
+const QEV=['Engagement','Haldi','Wedding'];
+const QSV=[['Traditional photography',6000],['Traditional videography',10000],['Cinematic video',15000],['Candid photography',10000],['Drone coverage',10000]];
+const QAL=[['Album 25 pages',5000],['Album 30 pages',6000],['Album 35 pages',7000],['Album 40 pages',8000],['Pendrive 32 GB',600],['Pendrive 64 GB',800]];
+const inr=n=>'₹'+Math.round(n||0).toLocaleString('en-IN');
+const qNew=()=>({ev:{},al:{},reel:'',reelp:'1000',fr:'',frp:'',travel:'',profit:'',name:'',phone:'',loc:'',date:'',owner:'',studio:''});
+let Q=qNew();
+try{Q.studio=localStorage.getItem('studio')||''}catch(e){}
+function qcalc(){
+const lines=[];
+QEV.forEach(e=>{if(Q.ev[e])QSV.forEach((s,i)=>{if(Q.ev[e][i])lines.push({sec:e,name:s[0],qty:1,amt:s[1]})})});
+QAL.forEach((s,i)=>{const n=+Q.al[i]||0;if(n>0)lines.push({sec:'Albums & storage',name:s[0],qty:n,amt:s[1]*n})});
+if(+Q.reel>0)lines.push({sec:'Deliverables',name:'Reels',qty:+Q.reel,amt:+Q.reel*(+Q.reelp||0)});
+if(+Q.fr>0)lines.push({sec:'Deliverables',name:'Photo frames',qty:+Q.fr,amt:+Q.fr*(+Q.frp||0)});
+const sub=lines.reduce((a,l)=>a+l.amt,0),tr=+Q.travel||0,pr=Math.round((sub+tr)*(+Q.profit||0)/100);
+return{lines,sub,tr,pr,grand:sub+tr+pr}}
+const qsecs=c=>[...new Set(c.lines.map(l=>l.sec))];
+function qsumHTML(){
+const c=qcalc();
+if(!c.lines.length)return'<h2>Quote summary</h2><div class="emp">Select events and services to see the total.</div>';
+let h='<h2>Quote summary</h2>';
+qsecs(c).forEach(sec=>{const L=c.lines.filter(l=>l.sec===sec);
+h+=`<div class="it" style="font-weight:600"><span>${esc(sec)}</span><span>${inr(L.reduce((a,l)=>a+l.amt,0))}</span></div>`+L.map(l=>`<div class="it"><small style="display:inline">${esc(l.name)}${l.qty>1?' × '+l.qty:''}</small><small style="display:inline">${inr(l.amt)}</small></div>`).join('')});
+h+=`<div class="it" style="border-top:2px solid var(--line)"><span>Services total</span><b>${inr(c.sub)}</b></div>`;
+if(c.tr)h+=`<div class="it"><span>Travelling charges</span><b>${inr(c.tr)}</b></div>`;
+if(c.pr)h+=`<div class="it"><span>Profit (${esc(Q.profit)}%)</span><b>${inr(c.pr)}</b></div>`;
+return h+`<div class="it" style="font-size:20px;font-weight:700"><span>Grand total</span><span style="color:var(--acc)">${inr(c.grand)}</span></div>`}
+function qsum(){const e=document.getElementById('qsum');if(e)e.innerHTML=qsumHTML()}
+function quoteUI(){
+const fl=(l,k,t,ph)=>`<div><label style="display:block;font-size:13px;color:var(--mut);margin:0 0 3px">${l}</label><input data-qf="${k}" type="${t||'text'}" value="${esc(Q[k])}" placeholder="${ph||''}"${t==='number'?' min="0"':''}></div>`;
+const num=(a,v,ph,w)=>`<input type="number" min="0" ${a} value="${esc(v)}" placeholder="${ph}" style="width:${w}px">`;
+const evs=QEV.filter(e=>Q.ev[e]);
+return`<h1>Wedding quote</h1><p class="sub">Pick the events, choose services, and get the grand total with a client PDF.</p>
+<div style="display:grid;gap:14px">
+<div class="pn"><h2>Client details</h2><div class="grid" style="margin:0">${fl('Studio name (shown on PDF)','studio')}${fl('Client name','name')}${fl('Phone','phone','tel')}${fl('Event location','loc')}${fl('Main event date','date','date')}<div><label style="display:block;font-size:13px;color:var(--mut);margin:0 0 3px">Handled by</label><select data-qf="owner"><option value="">Select team member</option>${S.team.map(t=>`<option${t.name===Q.owner?' selected':''}>${esc(t.name)}</option>`).join('')}</select></div></div></div>
+<div class="pn"><h2>Select events</h2><div class="bar" style="margin:0">${QEV.map(e=>`<button class="btn${Q.ev[e]?' p':''}" data-qev="${e}">${e}</button>`).join('')}</div>${evs.length?'':'<div class="emp">Choose one or more events. Each event gets its own services list.</div>'}</div>
+${evs.map(e=>`<div class="pn"><h2>${e} · Services</h2>${QSV.map((s,i)=>`<label class="it" style="cursor:pointer"><span><input type="checkbox" data-qs="${e}|${i}"${Q.ev[e][i]?' checked':''} style="width:auto;margin-right:10px">${s[0]}</span><b>${inr(s[1])}</b></label>`).join('')}</div>`).join('')}
+<div class="pn"><h2>Albums &amp; storage</h2>${QAL.map((s,i)=>`${i===4?'<div class="emp" style="padding:8px 0 0;font-weight:600">Storage</div>':''}<div class="it"><span>${s[0]}<small>${inr(s[1])} each</small></span>${num('data-qa="'+i+'"',Q.al[i]||'','Qty',80)}</div>`).join('')}</div>
+<div class="pn"><h2>Deliverables</h2>
+<div class="it"><span>Reels<small>Count and price per reel</small></span><span style="display:flex;gap:8px">${num('data-qr="reel"',Q.reel,'Count',80)}${num('data-qr="reelp"',Q.reelp,'₹ each',90)}</span></div>
+<div class="it"><span>Photo frames<small>Count and price per frame</small></span><span style="display:flex;gap:8px">${num('data-qr="fr"',Q.fr,'Count',80)}${num('data-qr="frp"',Q.frp,'₹ each',90)}</span></div></div>
+<div class="pn"><h2>Travelling &amp; profit</h2><div class="grid" style="margin:0">${fl('Travelling charges (₹)','travel','number','0')}${fl('Profit (%)','profit','number','0')}</div><small style="color:var(--mut);display:block;margin-top:8px">Profit is added on the services total plus travelling charges.</small></div>
+<div class="pn"><div id="qsum">${qsumHTML()}</div><div class="bar" style="margin:14px 0 0"><button class="btn p" data-qpdf="1">Download PDF</button><button class="btn" data-qsave="lead">Save as lead</button><button class="btn" data-qsave="client">Save as client</button><button class="btn" data-qreset="1">Clear</button></div></div>
+</div>`}
+function qtext(c){return qsecs(c).map(sec=>sec+': '+c.lines.filter(l=>l.sec===sec).map(l=>l.name+(l.qty>1?' x'+l.qty:'')).join(', ')).join('\n')+(c.tr?'\nTravel: '+inr(c.tr):'')+'\nQuote total: '+inr(c.grand)}
+function qsave(kind){
+const c=qcalc(),name=Q.name.trim();
+if(!name){flash('Enter the client name first.',1);return}
+if(!c.lines.length){flash('Select at least one service first.',1);return}
+const evl=QEV.filter(e=>Q.ev[e]).join(' + ');
+if(kind==='lead')S.leads.unshift({id:uid(),name,phone:Q.phone,source:'Other',value:c.grand,owner:Q.owner,note:'Wedding quote ('+evl+')\n'+qtext(c),next:today(),stage:'Proposal'});
+else S.clients.unshift({id:uid(),name,ctype:'Wedding',person:'',phone:Q.phone,email:'',service:'Wedding coverage',ptype:'One-time',budget:c.grand,advance:'',shoot:Q.date,crew:'',location:Q.loc,wpackage:evl,extra:qtext(c),owner:Q.owner,status:'Active'});
+save();view=kind==='lead'?'leads':'clients';term='';mem='';tab='';render()}
+function qpdf(){
+if(!(window.jspdf&&window.jspdf.jsPDF)){flash('PDF tool could not load. Check your internet connection and refresh.',1);return}
+const c=qcalc();
+if(!c.lines.length){flash('Select at least one service first.',1);return}
+const doc=new window.jspdf.jsPDF({unit:'pt',format:'a4'}),W=doc.internal.pageSize.getWidth(),rs=n=>'Rs. '+Math.round(n).toLocaleString('en-IN');
+doc.setFillColor(15,118,110);doc.rect(0,0,W,92,'F');
+doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(22);doc.text(Q.studio||'Photography & Films',40,50);
+doc.setFont('helvetica','normal');doc.setFontSize(11);doc.text('Wedding Quotation',40,70);
+doc.text(new Date().toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'}),W-40,70,{align:'right'});
+doc.setTextColor(23,32,28);doc.setFontSize(11);
+const dt=Q.date?new Date(Q.date+'T00:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'}):'-';
+let y=122;
+[['Client',Q.name||'-'],['Phone',Q.phone||'-'],['Events',QEV.filter(e=>Q.ev[e]).join(' + ')||'-'],['Event date',dt],['Location',Q.loc||'-']].forEach(p=>{doc.setFont('helvetica','bold');doc.text(p[0]+':',40,y);doc.setFont('helvetica','normal');doc.text(String(p[1]),120,y);y+=18});
+const body=[];let cur='';
+c.lines.forEach(l=>{if(l.sec!==cur){cur=l.sec;body.push([{content:cur,colSpan:2,styles:{fillColor:[217,240,236],textColor:[15,118,110],fontStyle:'bold'}}])}body.push([l.name,String(l.qty)])});
+doc.autoTable({startY:y+8,head:[['Services & deliverables','Qty']],body,theme:'grid',headStyles:{fillColor:[15,118,110],textColor:255},styles:{fontSize:10.5,cellPadding:7,lineColor:[221,226,221]},columnStyles:{1:{halign:'center',cellWidth:70}}});
+y=doc.lastAutoTable.finalY+22;
+if(y>720){doc.addPage();y=60}
+doc.setFillColor(15,118,110);doc.roundedRect(W-300,y,260,46,6,6,'F');
+doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(12);doc.text('Total package',W-285,y+28);
+doc.setFontSize(15);doc.text(rs(c.grand),W-55,y+29,{align:'right'});
+doc.setTextColor(102,112,104);doc.setFont('helvetica','normal');doc.setFontSize(9.5);
+if(c.tr)doc.text('Includes travelling charges.',W-300,y+62);
+doc.text('Thank you for considering us for your special day.',40,y+30);
+doc.save('Quote-'+(Q.name||'client').replace(/[^\w]+/g,'-')+'.pdf')}
+document.addEventListener('click',e=>{
+const b=e.target.closest('button');if(!b||view!=='quote')return;const d=b.dataset;
+if(d.qev){if(Q.ev[d.qev])delete Q.ev[d.qev];else Q.ev[d.qev]={};render()}
+else if(d.qpdf)qpdf();
+else if(d.qsave)qsave(d.qsave);
+else if(d.qreset){const s=Q.studio;Q=qNew();Q.studio=s;render()}});
+document.addEventListener('input',e=>{
+const t=e.target,d=t.dataset;if(view!=='quote')return;
+if(d.qf){Q[d.qf]=t.value;if(d.qf==='studio'){try{localStorage.setItem('studio',t.value)}catch(x){}}}
+else if(d.qa!==undefined)Q.al[d.qa]=t.value;
+else if(d.qr)Q[d.qr]=t.value;
+else if(d.qs){const p=d.qs.split('|');if(t.checked)Q.ev[p[0]][p[1]]=1;else delete Q.ev[p[0]][p[1]]}
+else return;
+qsum()});
 
 boot();
 </script>

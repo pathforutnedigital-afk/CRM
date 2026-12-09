@@ -83,11 +83,11 @@ main{padding:18px 14px 90px}
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let S={tasks:[],clients:[],calls:[],updates:[],leads:[],campaigns:[],invoices:[],team:[]};
+let S={tasks:[],clients:[],calls:[],updates:[],leads:[],campaigns:[],invoices:[],team:[],accounts:[]};
 /* ===== DATABASE SETTINGS: paste your two values from Supabase here ===== */
 const SB_URL='https://qbpafjeuiqtdbqharrlo.supabase.co',SB_KEY='sb_publishable_P0H18u3ERWOw_yIqwY9ECw_nRVHRb9M';
 /* ======================================================================= */
-let tok='',snap={};
+let tok='',snap={},workspaceId='',workspaceList=[],workspaceRole='';
 try{tok=localStorage.getItem('sbtok')||''}catch(e){}
 const H=x=>Object.assign({apikey:SB_KEY,Authorization:'Bearer '+(tok||SB_KEY),'Content-Type':'application/json'},x||{});
 async function refresh(){
@@ -103,20 +103,49 @@ opt=opt||{};
 let r=await fetch(SB_URL+path,Object.assign({},opt,{headers:H(opt.headers)}));
 if(r.status===401&&await refresh())r=await fetch(SB_URL+path,Object.assign({},opt,{headers:H(opt.headers)}));
 return r}
+async function rpc(name,args){
+const r=await F('/rest/v1/rpc/'+name,{method:'POST',body:JSON.stringify(args||{})});
+if(!r.ok){let m='';try{m=(await r.json()).message||''}catch(e){}throw new Error(m||('Workspace request failed ('+r.status+')'))}
+return r.json()}
+async function initWorkspace(){
+let r=await F('/rest/v1/workspace_members?select=workspace_id,role,workspaces(id,name)&order=created_at.asc');
+if(!r.ok)throw new Error('Could not load business workspaces. Run the supplied Supabase migration SQL first.');
+let rows=await r.json();
+if(!rows.length){await rpc('bootstrap_workspace',{p_name:BRAND});r=await F('/rest/v1/workspace_members?select=workspace_id,role,workspaces(id,name)&order=created_at.asc');if(!r.ok)throw new Error('Could not initialise the first business workspace.');rows=await r.json()}
+workspaceList=rows.map(x=>({id:x.workspace_id,name:x.workspaces?.name||'Business workspace',role:x.role||'employee'}));
+let wanted='';try{wanted=localStorage.getItem('crm_workspace')||''}catch(e){}
+let active=workspaceList.find(x=>x.id===wanted)||workspaceList[0];
+workspaceId=active.id;workspaceRole=active.role;
+try{localStorage.setItem('crm_workspace',workspaceId)}catch(e){}
+}
+async function switchWorkspace(id){
+const w=workspaceList.find(x=>x.id===id);if(!w)return;
+workspaceId=w.id;workspaceRole=w.role;try{localStorage.setItem('crm_workspace',workspaceId)}catch(e){}
+view='dashboard';term='';mem='';tab='';await load();render();flash('Switched to '+w.name)}
+async function createWorkspace(){
+const name=prompt('Enter the new business / brand name:');if(!name||!name.trim())return;
+try{const id=await rpc('create_workspace',{p_name:name.trim()});await initWorkspace();if(typeof id==='string'&&workspaceList.some(x=>x.id===id))workspaceId=id;else{const match=workspaceList.find(x=>x.name===name.trim());if(match)workspaceId=match.id}
+const w=workspaceList.find(x=>x.id===workspaceId);workspaceRole=w?.role||'owner';try{localStorage.setItem('crm_workspace',workspaceId)}catch(e){}
+await load();if(!S.accounts.length){S.accounts.unshift({id:uid(),brandName:name.trim(),phone:'',email:'',address:'',instagram:'',website:'',gstin:'',logo:''});await save()}render();flash('Business workspace created')
+}catch(e){flash(e.message||'Could not create workspace.',1)}}
+document.addEventListener('change',e=>{if(e.target.id==='workspace-switch'&&e.target.value!==workspaceId)switchWorkspace(e.target.value)});
+function workspaceControl(){
+if(!workspaceList.length)return'';
+return `<div style="padding:8px 10px 12px;border-bottom:1px solid var(--line);margin-bottom:8px"><small style="display:block;color:var(--mut);margin-bottom:4px">BUSINESS WORKSPACE</small><select id="workspace-switch" aria-label="Switch business workspace" style="font-size:13px">${workspaceList.map(w=>`<option value="${w.id}"${w.id===workspaceId?' selected':''}>${esc(w.name)}</option>`).join('')}</select><button class="btn s" data-new-workspace="1" style="margin-top:6px;width:100%">+ Add business</button></div>`}
 async function load(){
-const r=await F('/rest/v1/records?select=id,kind,data&order=created_at.desc&limit=5000');
+const r=await F('/rest/v1/records?select=id,kind,data&workspace_id=eq.'+encodeURIComponent(workspaceId)+'&order=created_at.desc&limit=5000');
 if(r.status===401||r.status===403){let t='';try{t=(await r.json()).message||''}catch(e){}login('Database refused access ('+r.status+'). '+t);return false}
 if(!r.ok)throw new Error(r.status);
-const n={tasks:[],clients:[],calls:[],updates:[],leads:[],campaigns:[],invoices:[],team:[]};snap={};
+const n={tasks:[],clients:[],calls:[],updates:[],leads:[],campaigns:[],invoices:[],team:[],accounts:[]};snap={};
 (await r.json()).forEach(x=>{if(n[x.kind]){const o=Object.assign({id:x.id},x.data);n[x.kind].push(o);snap[x.id]=JSON.stringify(o)}});
 await pullInbox(n);S=n;return true}
 async function save(){
 const up=[],ups={},cur={};
-for(const k in S)S[k].forEach(r=>{const j=JSON.stringify(r);cur[r.id]=1;if(snap[r.id]!==j){const{id,...d}=r;up.push({id,kind:k,data:d});ups[id]=j}});
+for(const k in S)S[k].forEach(r=>{const j=JSON.stringify(r);cur[r.id]=1;if(snap[r.id]!==j){const{id,...d}=r;up.push({id,kind:k,data:d,workspace_id:workspaceId});ups[id]=j}});
 const del=Object.keys(snap).filter(i=>!cur[i]);
 try{
 if(up.length){const r=await F('/rest/v1/records',{method:'POST',headers:{Prefer:'resolution=merge-duplicates'},body:JSON.stringify(up)});if(!r.ok)throw 0;Object.assign(snap,ups)}
-if(del.length){const r=await F('/rest/v1/records?id=in.('+del.map(encodeURIComponent).join(',')+')',{method:'DELETE'});if(!r.ok)throw 0;del.forEach(i=>delete snap[i])}
+if(del.length){const r=await F('/rest/v1/records?workspace_id=eq.'+encodeURIComponent(workspaceId)+'&id=in.('+del.map(encodeURIComponent).join(',')+')',{method:'DELETE'});if(!r.ok)throw 0;del.forEach(i=>delete snap[i])}
 flash('Saved')
 }catch(e){flash('Could not save. Check your internet connection and try again.',1)}}
 function flash(t,bad){const e=document.createElement('div');e.textContent=t;e.style.cssText='position:fixed;left:50%;bottom:90px;transform:translateX(-50%);padding:8px 16px;border-radius:8px;z-index:30;font-size:14px;background:'+(bad?'var(--bad)':'var(--ink)')+';color:var(--bg)';document.body.appendChild(e);setTimeout(()=>e.remove(),bad?4000:1500)}
@@ -137,7 +166,7 @@ function logout(){tok='';try{localStorage.removeItem('sbtok');localStorage.remov
 async function boot(){
 if(!tok){login();return}
 document.getElementById('main').innerHTML='<p class="emp">Loading your data…</p>';
-try{if(await load())render()}catch(e){document.getElementById('main').innerHTML='<p class="emp">Cannot reach the database. Check your internet connection, and check the Supabase URL and key at the top of the script.</p>'}}
+try{await initWorkspace();if(await load())render()}catch(e){document.getElementById('main').innerHTML='<p class="emp">'+esc(e.message||'Cannot reach the database. Check your internet connection and Supabase settings.')+'</p>'}}
 setInterval(async()=>{
 if(!tok||document.getElementById('modal').innerHTML||/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))return;
 try{if(await load())render()}catch(e){}},30000);
@@ -152,7 +181,7 @@ campaigns:{t:'Campaigns',d:'Ad campaigns per client, with spend, leads and cost 
 invoices:{t:'Invoices',d:'Full invoices with items, payments received and balance. Download as PDF or send on WhatsApp.',q:'status',h:['phone','addr','event','items','note'],f:[['no','Invoice no.','text'],['date','Invoice date','date'],['client','Client','client'],['phone','Client phone','tel'],['addr','Client address','text'],['event','Event / services','text'],['items','Items (one per line: description | qty | rate). Total fills in automatically.','area'],['amount','Total amount (₹)','number'],['advance','Received so far (₹)','number'],['bal','Balance due (₹)','rem'],['due','Due date','date'],['owner','Handled by','member'],['status','Status',['Pending','Partly paid','Paid']],['note','Notes','area']]},
 leads:{t:'Leads',d:'Track new enquiries from first contact to closing.',q:'stage',f:[['name','Lead / business','text'],['phone','Phone','tel'],['source','Source',['WhatsApp','Instagram','Facebook','Referral','Website','Call','Other']],['value','Expected / paid amount (₹)','number'],['owner','Handled by','member'],['note','Message / notes','area'],['next','Next action date','date'],['stage','Stage',['New','Contacted','Qualified','Meeting','Proposal','Paid','Lost']]]}
 };
-const ORDER=['dashboard','tasks','clients','calls','updates','leads','quote','campaigns','invoices','team'];
+const ORDER=['dashboard','tasks','clients','calls','updates','leads','quote','campaigns','invoices','team','account'];
 let view='dashboard',term='',mem='',tab='';const kindOf=x=>x.tfor||(x.client?'Client task':'Team task');const vf=m=>m.f.filter(f=>!(m.h||[]).includes(f[0])&&!(m===M.tasks&&tab==='Team task'&&f[0]==='client'));
 function fmt(d){if(!d)return'';const x=new Date(d+'T00:00:00');return x.toLocaleDateString('en-IN',{day:'numeric',month:'short'})}
 function cell(k,f,r){
@@ -194,9 +223,32 @@ return`<h1>Good ${new Date().getHours()<12?'morning':'day'}</h1><p class="sub">$
 <div class="pn"><h2>Team overview</h2>${Object.keys(Object.assign({},...S.team.map(t=>({[t.name]:1})),wl)).map(a=>`<div class="it"><div>${esc(a)}<small>${S.leads.filter(x=>x.owner===a).length} leads · ${S.clients.filter(x=>x.owner===a).length} clients</small></div><span class="tg">${wl[a]||0} open tasks</span></div>`).join('')||'<div class="emp">Add your team in the Team tab.</div>'}</div>
 <div class="pn"><h2>Payments to collect</h2>${pend.length?pend.map(x=>`<div class="it"><div>${esc(x.client||'No client')}<small>${esc(x.no||'')} · due ${fmt(x.due)}</small></div><span class="tg ${x.due&&x.due<t?'bad':''}">₹${Number(x.amount||0).toLocaleString('en-IN')}</span></div>`).join(''):'<div class="emp">No pending payments.</div>'}</div>
 <div class="pn"><h2>Latest team updates</h2>${S.updates.slice(0,4).map(x=>`<div class="it"><div>${esc(x.member)}<small>${esc(x.done||'').slice(0,90)}</small></div><small>${fmt(x.date)}</small></div>`).join('')||'<div class="emp">No updates logged yet.</div>'}</div></div>`}
+/* ===== ACCOUNT / BRAND PROFILE ===== */
+let accountLogoDraft='';
+function accountData(){
+const a=S.accounts[0]||{};
+return Object.assign({brandName:BRAND,phone:'',email:'',address:'',instagram:'',website:'',gstin:'',logo:LOGO},a);
+}
+function accountUI(){
+const a=accountData();accountLogoDraft=a.logo||(!S.accounts.length?LOGO:'');
+const preview=accountLogoDraft?`<img src="${accountLogoDraft}" alt="Business logo" style="max-width:190px;max-height:90px;object-fit:contain;background:#f4f4f4;border:1px solid var(--line);border-radius:8px;padding:8px">`:'<div class="emp">No logo uploaded</div>';
+const field=(label,key,type='text',placeholder='')=>`<div><label>${label}</label><input data-account="${key}" type="${type}" value="${esc(a[key]||'')}" placeholder="${placeholder}"></div>`;
+return `<h1>Account</h1><p class="sub">Manage the business identity used automatically on quotations and invoices. These details belong only to the selected business workspace.</p>
+<div class="two"><section class="pn"><h2>Business logo</h2><div id="account-logo-preview" style="min-height:100px;display:flex;align-items:center;margin:10px 0">${preview}</div><label class="btn" style="display:inline-block;cursor:pointer">Upload logo<input id="account-logo-file" type="file" accept="image/png,image/jpeg,image/webp" hidden></label><button class="btn s" data-account-logo-reset="1" type="button">Use original logo</button><small style="display:block;color:var(--mut);margin-top:8px">PNG, JPG or WebP. This logo will appear on generated PDFs.</small></section>
+<section class="pn"><h2>Business information</h2><div class="grid" style="margin:0">${field('Business / brand name','brandName')}${field('Phone number','phone','tel')}${field('Email address','email','email')}${field('Website','website','url')}${field('Instagram','instagram')}${field('GSTIN','gstin')}</div><label>Business address</label><textarea data-account="address" rows="3" placeholder="Full business address">${esc(a.address||'')}</textarea><div class="ac"><button class="btn p" data-account-save="1">Save account details</button></div></section></div>
+<div class="pn" style="margin-top:14px"><h2>Business workspace</h2><p class="sub">Each workspace has its own clients, leads, invoices, team records and document branding.</p><button class="btn" data-new-workspace="1">+ Create another business workspace</button></div>
+<div class="pn" style="margin-top:14px"><h2>Used on documents</h2><p class="sub" style="margin-bottom:8px">The saved logo, business name and contact details will be used on new quotation and invoice PDFs. Client details remain separate.</p><div><b>${esc(a.brandName||BRAND)}</b><div style="color:var(--mut);font-size:13px">${esc([a.phone,a.email,a.address,a.instagram,a.website,a.gstin].filter(Boolean).join(' · ')||'Add your business contact details above.')}</div></div></div>`;
+}
+function saveAccount(){
+const old=accountData(),v=k=>document.querySelector(`[data-account="${k}"]`)?.value?.trim()||'';
+const next={brandName:v('brandName')||BRAND,phone:v('phone'),email:v('email'),website:v('website'),instagram:v('instagram'),gstin:v('gstin'),address:v('address'),logo:accountLogoDraft||old.logo||(!S.accounts.length?LOGO:'')};
+if(S.accounts.length)S.accounts[0]=Object.assign({},S.accounts[0],next,{id:S.accounts[0].id});
+else S.accounts.unshift(Object.assign({id:uid()},next));
+save();flash('Account details saved');render();
+}
 function render(){
-document.getElementById('nav').innerHTML='<div class="brand">Agency<span>CRM</span></div>'+ORDER.map(k=>`<button class="n${k===view?' on':''}" data-nav="${k}">${k==='dashboard'?'Dashboard':k==='quote'?'Wedding quote':M[k].t}<i>${k==='dashboard'||k==='quote'?'':S[k].length}</i></button>`).join('')+'<div class="bk"><button class="btn s" data-backup="1">Download backup</button> <button class="btn s" data-logout="1">Log out</button><label class="btn s" style="text-align:center;cursor:pointer">Restore backup<input type="file" id="rst" accept=".json" hidden></label></div>';
-document.getElementById('main').innerHTML=view==='dashboard'?dash():view==='quote'?quoteUI():list(view)}
+document.getElementById('nav').innerHTML='<div class="brand">Agency<span>CRM</span></div>'+workspaceControl()+ORDER.map(k=>`<button class="n${k===view?' on':''}" data-nav="${k}">${k==='dashboard'?'Dashboard':k==='quote'?'Wedding quote':k==='account'?'Account':M[k].t}<i>${k==='dashboard'||k==='quote'?'':S[k].length}</i></button>`).join('')+'<div class="bk"><button class="btn s" data-backup="1">Download backup</button> <button class="btn s" data-logout="1">Log out</button><label class="btn s" style="text-align:center;cursor:pointer">Restore backup<input type="file" id="rst" accept=".json" hidden></label></div>';
+document.getElementById('main').innerHTML=view==='dashboard'?dash():view==='quote'?quoteUI():view==='account'?accountUI():list(view)}
 function form(id,pre){
 const m=M[view],r0=id?S[view].find(x=>x.id===id):(pre||{}),r=view==='tasks'&&!r0.tfor?Object.assign({},r0,{tfor:kindOf(r0)}):r0;
 const inp=f=>{const v=r[f[0]]!=null?r[f[0]]:(view==='invoices'&&f[0]==='no'?nextInv():f[2]==='date'&&view!=='tasks'&&f[0]!=='followup'&&f[0]!=='next'?today():'');
@@ -290,7 +342,7 @@ if(l){l.note=((l.note?l.note+'\n':'')+line).slice(-2000);if(!touched[l.id])upd++
 else{l={id:uid(),name:x.name,phone:String(x.phone).startsWith('+')?x.phone:'+'+x.phone,source:SRC.find(v=>v.toLowerCase()===String(x.source||'').toLowerCase())||'WhatsApp',value:'',owner:'',note:line,next:today(),stage:'New'};n.leads.unshift(l);if(k)by[k]=l;touched[l.id]=l;fresh++}});
 const up=Object.values(touched);
 if(up.length){
-const w=await F('/rest/v1/records',{method:'POST',headers:{Prefer:'resolution=merge-duplicates'},body:JSON.stringify(up.map(({id,...d})=>({id,kind:'leads',data:d})))});
+const w=await F('/rest/v1/records',{method:'POST',headers:{Prefer:'resolution=merge-duplicates'},body:JSON.stringify(up.map(({id,...d})=>({id,kind:'leads',data:d,workspace_id:workspaceId})))});
 if(!w.ok){n.leads=JSON.parse(before);return}
 up.forEach(o=>{snap[o.id]=JSON.stringify(o)})}
 await F('/rest/v1/lead_inbox?id=in.('+rows.map(x=>x.id).join(',')+')',{method:'DELETE'});
@@ -304,9 +356,8 @@ const QPR={Engagement:[5000,5000,15000,10000,10000],Haldi:[3500,3500,10000,5000,
 const qp=(e,i)=>(QPR[e]||[])[i]??QSV[i][1];
 const QAL=[['Album 25 pages',5000],['Album 30 pages',6000],['Album 35 pages',7000],['Album 40 pages',8000],['Pendrive 32 GB',600],['Pendrive 64 GB',800]];
 const inr=n=>'₹'+Math.round(n||0).toLocaleString('en-IN');
-const qNew=()=>({ev:{},al:{},reel:'',reelp:'1000',fr:'',frp:'',travel:'',profit:'',showp:1,name:'',phone:'',loc:'',date:'',owner:'',studio:''});
+const qNew=()=>({ev:{},al:{},reel:'',reelp:'1000',fr:'',frp:'',travel:'',profit:'',showp:1,name:'',phone:'',loc:'',date:'',owner:''});
 let Q=qNew();
-try{Q.studio=localStorage.getItem('studio')||''}catch(e){}
 function qcalc(){
 const lines=[];
 QEV.forEach(e=>{if(Q.ev[e])QSV.forEach((s,i)=>{if(Q.ev[e][i])lines.push({sec:e,name:s[0],qty:1,amt:qp(e,i)})})});
@@ -333,7 +384,7 @@ const num=(a,v,ph,w)=>`<input type="number" min="0" ${a} value="${esc(v)}" place
 const evs=QEV.filter(e=>Q.ev[e]);
 return`<h1>Wedding quote</h1><p class="sub">Pick the events, choose services, and get the grand total with a client PDF.</p>
 <div style="display:grid;gap:14px">
-<div class="pn"><h2>Client details</h2><div class="grid" style="margin:0">${fl('Contact line on PDF footer','studio','text','Phone · Address · Instagram')}${fl('Client name','name')}${fl('Phone','phone','tel')}${fl('Event location','loc')}${fl('Main event date','date','date')}<div><label style="display:block;font-size:13px;color:var(--mut);margin:0 0 3px">Handled by</label><select data-qf="owner"><option value="">Select team member</option>${S.team.map(t=>`<option${t.name===Q.owner?' selected':''}>${esc(t.name)}</option>`).join('')}</select></div></div></div>
+<div class="pn"><h2>Client details</h2><div class="grid" style="margin:0">${fl('Client name','name')}${fl('Phone','phone','tel')}${fl('Event location','loc')}${fl('Main event date','date','date')}<div><label style="display:block;font-size:13px;color:var(--mut);margin:0 0 3px">Handled by</label><select data-qf="owner"><option value="">Select team member</option>${S.team.map(t=>`<option${t.name===Q.owner?' selected':''}>${esc(t.name)}</option>`).join('')}</select></div></div></div>
 <div class="pn"><h2>Select events</h2><div class="bar" style="margin:0">${QEV.map(e=>`<button class="btn${Q.ev[e]?' p':''}" data-qev="${e}">${e}</button>`).join('')}</div>${evs.length?'':'<div class="emp">Choose one or more events. Each event gets its own services list.</div>'}</div>
 ${evs.map(e=>`<div class="pn"><h2>${e} · Services</h2>${QSV.map((s,i)=>`<label class="it" style="cursor:pointer"><span><input type="checkbox" data-qs="${e}|${i}"${Q.ev[e][i]?' checked':''} style="width:auto;margin-right:10px">${s[0]}</span><b>${inr(qp(e,i))}</b></label>`).join('')}</div>`).join('')}
 <div class="pn"><h2>Albums &amp; storage</h2>${QAL.map((s,i)=>`${i===4?'<div class="emp" style="padding:8px 0 0;font-weight:600">Storage</div>':''}<div class="it"><span>${s[0]}<small>${inr(s[1])} each</small></span>${num('data-qa="'+i+'"',Q.al[i]||'','Qty',80)}</div>`).join('')}</div>
@@ -361,10 +412,10 @@ const rs=n=>'Rs. '+(+n||0).toLocaleString('en-IN',{maximumFractionDigits:2});
 const fmtL=d=>d?new Date(d+'T00:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'}):'-';
 const jsOK=()=>{if(window.jspdf&&window.jspdf.jsPDF)return true;flash('PDF tool could not load. Check your internet connection and refresh.',1);return false};
 function pdfHead(doc,title,l1,l2){
-const W=doc.internal.pageSize.getWidth();
+const W=doc.internal.pageSize.getWidth(),a=accountData();
 doc.setFillColor(...PI);doc.rect(0,0,W,100,'F');
-const lw=170;doc.addImage(LOGO,'PNG',40,22,lw,lw/LR);
-doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(20);doc.text(title,W-40,46,{align:'right'});
+const logo=a.logo,lw=132,lh=lw/LR;try{doc.addImage(logo,logo.startsWith('data:image/jpeg')?'JPEG':logo.startsWith('data:image/webp')?'WEBP':'PNG',40,18,lw,lh)}catch(e){doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(13);doc.text(a.brandName||BRAND,40,42)}
+doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text(String(a.brandName||BRAND),190,40,{maxWidth:W-330});doc.setFont('helvetica','bold');doc.setFontSize(20);doc.text(title,W-40,46,{align:'right'});
 doc.setFont('helvetica','normal');doc.setFontSize(10);doc.text(l1||'',W-40,64,{align:'right'});if(l2)doc.text(l2,W-40,79,{align:'right'})}
 function pdfTerms(doc,y,total){
 const W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight(),mw=W-80-18;
@@ -377,7 +428,7 @@ blk('PAYMENT TERMS',PAYS.map(p=>p[0]+'% — '+p[1]+(total>0?'  ('+rs(Math.round(
 return y}
 function pdfFoot(doc){
 const n=doc.getNumberOfPages(),W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight();
-for(let i=1;i<=n;i++){doc.setPage(i);doc.setDrawColor(...PL);doc.setLineWidth(.8);doc.line(40,H-44,W-40,H-44);doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(...PM);doc.text(Q.studio||BRAND,40,H-30);doc.text('Page '+i+' of '+n,W-40,H-30,{align:'right'})}}
+for(let i=1;i<=n;i++){doc.setPage(i);doc.setDrawColor(...PL);doc.setLineWidth(.8);doc.line(40,H-44,W-40,H-44);doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(...PM);const a=accountData(),contact=[a.phone,a.email,a.address,a.instagram,a.website,a.gstin].filter(Boolean).join(' | ');doc.text(String(a.brandName||BRAND),40,H-30);if(contact)doc.text(doc.splitTextToSize(contact,W-150)[0],40,H-17);doc.text('Page '+i+' of '+n,W-40,H-30,{align:'right'})}}
 async function sharePdf(doc,fname,phone,text){
 const file=new File([doc.output('blob')],fname,{type:'application/pdf'});
 try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text,title:fname});return}}catch(e){if(e&&e.name==='AbortError')return}
@@ -417,7 +468,7 @@ pdfFoot(doc);
 return{doc,fname:'Quote-'+(Q.name||'client').replace(/[^\w]+/g,'-')+'.pdf',c,evl}}
 function qpdf(){const b=qbuild();if(b)b.doc.save(b.fname)}
 function qwa(){const b=qbuild();if(!b)return;
-sharePdf(b.doc,b.fname,Q.phone,'Hi '+(Q.name||'')+', thank you for your enquiry. Here is your quotation from '+BRAND+'.\nEvents: '+b.evl+'\nTotal package: '+inr(b.c.grand)+'\nThe PDF has all the details and our terms.')}
+sharePdf(b.doc,b.fname,Q.phone,'Hi '+(Q.name||'')+', thank you for your enquiry. Here is your quotation from '+(accountData().brandName||BRAND)+'.\nEvents: '+b.evl+'\nTotal package: '+inr(b.c.grand)+'\nThe PDF has all the details and our terms.')}
 /* ===== INVOICES ===== */
 function parseItems(t){return String(t||'').split('\n').map(l=>l.split('|').map(x=>x.trim())).filter(a=>a[0]).map(a=>{const n=v=>parseFloat(String(v||'').replace(/[^\d.\-]/g,''));let q=1,r=0;if(a.length===2)r=n(a[1])||0;else{q=n(a[1])||1;r=n(a[2])||0}return{name:a[0],qty:q,rate:r,amt:Math.round(q*r*100)/100}})}
 function invTotals(r){const it=parseItems(r.items),sum=it.reduce((a,x)=>a+x.amt,0),tot=+r.amount>0?+r.amount:Math.round(sum),paid=r.status==='Paid'?tot:Math.min(+r.advance||0,tot);return{it,sum,tot,paid,bal:Math.max(0,tot-paid)}}
@@ -449,7 +500,7 @@ pdfFoot(doc);
 return{doc,fname:'Invoice-'+(r.no||'draft').replace(/[^\w]+/g,'-')+'.pdf',r,t,ph:r.phone||cl.phone||''}}
 function ipdf(id){const b=ibuild(id);if(b)b.doc.save(b.fname)}
 function iwa(id){const b=ibuild(id);if(!b)return;
-sharePdf(b.doc,b.fname,b.ph,'Hi '+(b.r.client||'')+', here is invoice '+(b.r.no||'')+' from '+BRAND+'.\nTotal: '+inr(b.t.tot)+'\nReceived: '+inr(b.t.paid)+'\nBalance due: '+inr(b.t.bal)+(b.r.due?'\nDue date: '+fmtL(b.r.due):'')+'\nThe PDF has all the details.')}
+sharePdf(b.doc,b.fname,b.ph,'Hi '+(b.r.client||'')+', here is invoice '+(b.r.no||'')+' from '+(accountData().brandName||BRAND)+'.\nTotal: '+inr(b.t.tot)+'\nReceived: '+inr(b.t.paid)+'\nBalance due: '+inr(b.t.bal)+(b.r.due?'\nDue date: '+fmtL(b.r.due):'')+'\nThe PDF has all the details.')}
 function cinv(id){const c=S.clients.find(x=>x.id===id);if(!c)return;
 const it=c.items||'',tot=Math.round(parseItems(it).reduce((a,x)=>a+x.amt,0))||c.budget||'';
 view='invoices';term='';mem='';tab='';render();
@@ -463,15 +514,27 @@ document.addEventListener('input',e=>{const t=e.target;if(view!=='invoices'||t.n
 const s=Math.round(parseItems(t.value).reduce((a,x)=>a+x.amt,0)),a=document.querySelector('#ff [name="amount"]');if(a&&s>0)a.value=s});
 
 document.addEventListener('click',e=>{
+const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+if(d.newWorkspace){createWorkspace();return}
+if(d.accountSave){saveAccount();return}
+if(d.accountLogoReset){accountLogoDraft=LOGO;const p=document.getElementById('account-logo-preview');if(p)p.innerHTML=`<img src="${LOGO}" alt="Original business logo" style="max-width:190px;max-height:90px;object-fit:contain;background:#f4f4f4;border:1px solid var(--line);border-radius:8px;padding:8px">`;return}
+});
+document.addEventListener('change',e=>{
+if(e.target.id!=='account-logo-file'||!e.target.files?.[0])return;
+const file=e.target.files[0];if(!/^image\/(png|jpeg|webp)$/.test(file.type)){flash('Please choose a PNG, JPG or WebP image.',1);return}
+if(file.size>2*1024*1024){flash('Logo must be 2 MB or smaller.',1);return}
+const reader=new FileReader();reader.onload=()=>{accountLogoDraft=String(reader.result||'');const p=document.getElementById('account-logo-preview');if(p)p.innerHTML=`<img src="${accountLogoDraft}" alt="Business logo preview" style="max-width:190px;max-height:90px;object-fit:contain;background:#f4f4f4;border:1px solid var(--line);border-radius:8px;padding:8px">`};reader.readAsDataURL(file);
+});
+document.addEventListener('click',e=>{
 const b=e.target.closest('button');if(!b||view!=='quote')return;const d=b.dataset;
 if(d.qev){if(Q.ev[d.qev])delete Q.ev[d.qev];else Q.ev[d.qev]={};render()}
 else if(d.qpdf)qpdf();
 else if(d.qwa)qwa();
 else if(d.qsave)qsave(d.qsave);
-else if(d.qreset){const s=Q.studio;Q=qNew();Q.studio=s;render()}});
+else if(d.qreset){Q=qNew();render()}});
 document.addEventListener('input',e=>{
 const t=e.target,d=t.dataset;if(view!=='quote')return;
-if(d.qf){Q[d.qf]=t.value;if(d.qf==='studio'){try{localStorage.setItem('studio',t.value)}catch(x){}}}
+if(d.qf){Q[d.qf]=t.value}
 else if(d.qa!==undefined)Q.al[d.qa]=t.value;
 else if(d.qr)Q[d.qr]=t.value;
 else if(d.qchk){Q[d.qchk]=t.checked?1:0;return}

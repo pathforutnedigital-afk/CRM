@@ -91,6 +91,65 @@ input,select,textarea{border-radius:10px;border-color:#dce5ef;padding:10px 12px;
 .login-shell{max-width:440px;margin:9vh auto;padding:34px;background:#fff;border:1px solid #e2e9f2;border-radius:22px;box-shadow:0 20px 70px rgba(20,48,82,.12)}
 @media(max-width:760px){nav{background:#102b4e;box-shadow:0 -8px 24px rgba(15,39,70,.12)}main{padding:20px 14px 100px}.brand,.bk{display:none}.pn{padding:16px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.st{padding:15px}.st b{font-size:25px}}
 
+
+/* ===== MOBILE APP EXPERIENCE: refined bottom navigation and responsive layout ===== */
+@media (max-width:760px){
+  html,body{width:100%;min-height:100%;overflow-x:hidden}
+  body{font-size:14px;-webkit-text-size-adjust:100%;background:#f3f7fc}
+  .app{display:block;min-height:100dvh}
+  main{width:100%;max-width:none;min-width:0;padding:22px 14px calc(104px + env(safe-area-inset-bottom,0px))}
+  /* Keep the mobile tab bar clean: hide studio title and desktop utility actions. */
+  #nav{position:fixed;inset:auto 0 0 0;z-index:30;width:100%;height:auto;min-height:68px;
+    display:flex;flex-direction:row;align-items:stretch;justify-content:flex-start;gap:5px;
+    padding:8px 9px calc(8px + env(safe-area-inset-bottom,0px));
+    overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;
+    scrollbar-width:none;-webkit-overflow-scrolling:touch;
+    background:rgba(13,39,70,.98);border:0;border-top:1px solid rgba(255,255,255,.12);
+    box-shadow:0 -8px 28px rgba(10,34,62,.18);border-radius:16px 16px 0 0}
+  #nav::-webkit-scrollbar{display:none}
+  #nav>.brand,#nav>.bk,#nav>div:first-of-type{display:none!important}
+  #nav button.n{all:unset;box-sizing:border-box;flex:0 0 auto;min-width:68px;max-width:110px;
+    min-height:48px;padding:7px 10px;display:flex;align-items:center;justify-content:center;
+    text-align:center;white-space:nowrap;border-radius:11px;color:#c8d8ea;font-size:11px;
+    line-height:1.2;font-weight:650;cursor:pointer}
+  #nav button.n.on{background:#1d5a98;color:#fff;box-shadow:inset 0 0 0 1px rgba(133,190,247,.65)}
+  #nav button.n i{display:none}
+  #nav button.n:focus-visible{outline:2px solid #9bcaff;outline-offset:-2px}
+  h1{font-size:25px;line-height:1.18;margin-bottom:5px}
+  .sub{font-size:13px;line-height:1.45;margin:0 0 10px;max-width:100%}
+  .dash-head{display:block;margin:0 0 18px}
+  .dash-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+  .dash-actions .btn{width:100%;min-height:42px;padding:9px 8px;font-size:13px}
+  .sync-note{display:inline-block;margin-top:8px;padding:5px 9px;font-size:10px;line-height:1.35;border-radius:9px}
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px}
+  .st{min-width:0;padding:14px 12px;border-radius:15px;box-shadow:0 3px 12px rgba(24,55,91,.045)}
+  .st b{font-size:25px;line-height:1.15;overflow-wrap:anywhere}
+  .st span{display:block;font-size:11px;line-height:1.35;margin-top:4px}
+  .two{grid-template-columns:minmax(0,1fr);gap:12px}
+  .pn{padding:16px;border-radius:15px}
+  .pn h2{font-size:15px;margin-bottom:8px}
+  .emp{font-size:13px;padding:8px 0}
+  .bar{gap:8px}
+  .bar input{max-width:none;flex:1 1 100%;min-width:0}
+  .bar .btn{min-height:40px}
+  .btn{min-height:40px}
+  .it{align-items:flex-start;flex-wrap:wrap}
+  .tw{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  table{min-width:600px}
+  .ov{align-items:flex-end;padding:8px}
+  .md{width:100%;max-width:none;max-height:88dvh;padding:19px 16px calc(18px + env(safe-area-inset-bottom,0px));border-radius:20px 20px 14px 14px}
+  .ac{position:sticky;bottom:-18px;background:#fff;padding:10px 0 2px;flex-wrap:wrap}
+  .login-shell{margin:5vh 14px;padding:24px 19px}
+  input,select,textarea{font-size:16px;min-height:42px}
+}
+@media(max-width:380px){
+  main{padding-left:12px;padding-right:12px}
+  .grid{gap:8px}
+  .st{padding:12px 10px}
+  .st b{font-size:23px}
+  #nav button.n{min-width:64px;padding-left:8px;padding-right:8px;font-size:10px}
+}
+
 </style>
 </head>
 <body>

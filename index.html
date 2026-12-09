@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Agency CRM</title>
+<title>Studio CRM · Photography Business</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
@@ -71,6 +71,26 @@ nav button.n i{display:none}
 .brand,.bk{display:none}
 main{padding:18px 14px 90px}
 }
+
+/* ===== STUDIO CRM PREMIUM UI ===== */
+:root{--bg:#f3f6fb;--card:#ffffff;--ink:#14243a;--mut:#718096;--line:#e2e9f2;--acc:#1759a6;--accbg:#e8f1fc;--bad:#c2413a;--badbg:#fff0ef;--warn:#9a6500;--warnbg:#fff5dd;color-scheme:light}
+body{font-family:Inter,"Segoe UI",system-ui,sans-serif;background:linear-gradient(135deg,#f5f8fd 0%,#eef3fa 100%);color:var(--ink)}
+nav{width:250px;background:#102b4e;color:#eaf2ff;border:0;padding:24px 14px;box-shadow:8px 0 30px rgba(15,39,70,.10)}
+.brand{font-size:21px;color:#fff;padding:8px 12px 24px;letter-spacing:-.04em}.brand span{color:#79b8ff}
+nav button.n{color:#c1d2e8;padding:11px 13px;border-radius:11px;margin:2px 0;transition:background .18s,color .18s}
+nav button.n:hover{background:rgba(255,255,255,.09);color:#fff}nav button.n.on{background:#1c5794;color:#fff;box-shadow:inset 3px 0 #79b8ff}
+nav button.n i{font-style:normal;font-size:11px;background:rgba(255,255,255,.12);padding:1px 7px;border-radius:20px}
+.bk .btn{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.16);color:#eaf2ff}.bk .btn:hover{background:rgba(255,255,255,.15)}
+main{padding:34px clamp(18px,3.5vw,48px);max-width:1600px}h1{font-size:clamp(25px,2.3vw,34px);font-weight:750;letter-spacing:-.04em;color:#142b49;margin-bottom:6px}.sub{color:#74849a;margin-bottom:24px;max-width:850px}
+.pn,.st{border:1px solid #e4eaf2;border-radius:16px;box-shadow:0 5px 18px rgba(20,45,80,.045);background:#fff}.pn{padding:20px}.pn h2{color:#1b3555;font-size:16px;font-weight:700}.st{padding:19px;position:relative;overflow:hidden}.st:after{content:"";position:absolute;width:90px;height:90px;border-radius:50%;right:-34px;top:-38px;background:#eaf3ff}.st b{font-size:30px;color:#173d69;position:relative;z-index:1}.st span{color:#718096;position:relative;z-index:1}
+.btn{border-radius:10px;padding:9px 15px;border-color:#d9e3ef;background:#fff;color:#24415f;transition:transform .15s,box-shadow .15s,background .15s}.btn:hover{transform:translateY(-1px);box-shadow:0 5px 14px rgba(25,65,110,.10)}.btn.p{background:#1759a6;border-color:#1759a6;color:#fff}.btn.p:hover{background:#104983}.btn.s{border-radius:8px}
+input,select,textarea{border-radius:10px;border-color:#dce5ef;padding:10px 12px;background:#fff;color:#172b45}input:focus,select:focus,textarea:focus{outline:3px solid rgba(23,89,166,.13);border-color:#6ca0d8}
+.bar{gap:9px;margin-bottom:18px}.bar input{max-width:340px}.grid{gap:14px}.two{gap:16px}.it{padding:11px 0;border-color:#edf1f6}.tw{border-radius:14px;border-color:#e1e8f1;box-shadow:0 4px 16px rgba(20,45,80,.035)}th{background:#f5f8fc;color:#667b94}th,td{padding:12px 14px}tr:hover td{background:#fbfdff}
+.tg{padding:3px 9px}.ov{backdrop-filter:blur(5px);background:rgba(9,26,48,.48)}.md{border:1px solid #e1e9f2;border-radius:18px;box-shadow:0 24px 80px rgba(5,25,50,.25);padding:24px}.md h2{color:#183657}
+.dash-head{margin-bottom:24px}.sync-note{background:#eaf2fc;border-radius:20px;padding:5px 10px;color:#38638f}.metric-label{color:#718096}
+.login-shell{max-width:440px;margin:9vh auto;padding:34px;background:#fff;border:1px solid #e2e9f2;border-radius:22px;box-shadow:0 20px 70px rgba(20,48,82,.12)}
+@media(max-width:760px){nav{background:#102b4e;box-shadow:0 -8px 24px rgba(15,39,70,.12)}main{padding:20px 14px 100px}.brand,.bk{display:none}.pn{padding:16px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.st{padding:15px}.st b{font-size:25px}}
+
 </style>
 </head>
 <body>
@@ -111,11 +131,10 @@ async function initWorkspace(){
 let r=await F('/rest/v1/workspace_members?select=workspace_id,role,workspaces(id,name)&order=created_at.asc');
 if(!r.ok)throw new Error('Could not load business workspaces. Run the supplied Supabase migration SQL first.');
 let rows=await r.json();
-if(!rows.length){await rpc('bootstrap_workspace',{p_name:BRAND});r=await F('/rest/v1/workspace_members?select=workspace_id,role,workspaces(id,name)&order=created_at.asc');if(!r.ok)throw new Error('Could not initialise the first business workspace.');rows=await r.json()}
-workspaceList=rows.map(x=>({id:x.workspace_id,name:x.workspaces?.name||'Business workspace',role:x.role||'employee'}));
-let wanted='';try{wanted=localStorage.getItem('crm_workspace')||''}catch(e){}
-let active=workspaceList.find(x=>x.id===wanted)||workspaceList[0];
-workspaceId=active.id;workspaceRole=active.role;
+if(!rows.length)throw new Error('This login is not connected to a studio yet. Please contact your platform administrator.');
+if(rows.length>1)throw new Error('This account is linked to more than one studio. The single-studio account rule must be corrected by the administrator.');
+workspaceList=rows.map(x=>({id:x.workspace_id,name:x.workspaces?.name||'Your studio',role:x.role||'employee'}));
+workspaceId=workspaceList[0].id;workspaceRole=workspaceList[0].role;
 try{localStorage.setItem('crm_workspace',workspaceId)}catch(e){}
 }
 async function switchWorkspace(id){
@@ -151,7 +170,7 @@ flash('Saved')
 function flash(t,bad){const e=document.createElement('div');e.textContent=t;e.style.cssText='position:fixed;left:50%;bottom:90px;transform:translateX(-50%);padding:8px 16px;border-radius:8px;z-index:30;font-size:14px;background:'+(bad?'var(--bad)':'var(--ink)')+';color:var(--bg)';document.body.appendChild(e);setTimeout(()=>e.remove(),bad?4000:1500)}
 function login(msg){
 document.getElementById('nav').innerHTML='';
-document.getElementById('main').innerHTML=`<div class="md" style="margin:10vh auto"><h2>Agency CRM</h2><p class="sub">Log in with the email and password your admin created for you.</p><label>Email</label><input id="em" type="email" autocomplete="username"><label>Password</label><input id="pw" type="password" autocomplete="current-password"><div id="er" style="color:var(--bad);margin-top:8px">${esc(msg||'')}</div><div class="ac"><button class="btn p" id="lg">Log in</button></div></div>`}
+document.getElementById('main').innerHTML=`<div class="login-shell"><div style="font-size:12px;font-weight:800;letter-spacing:.14em;color:#1759a6;margin-bottom:10px">STUDIO CRM</div><h2 style="font-size:28px;margin-bottom:6px">Welcome back</h2><p class="sub">Sign in with the studio login provided by your administrator.</p><label>Email</label><input id="em" type="email" autocomplete="username"><label>Password</label><input id="pw" type="password" autocomplete="current-password"><div id="er" style="color:var(--bad);margin-top:8px">${esc(msg||'')}</div><div class="ac"><button class="btn p" id="lg" style="width:100%">Sign in to your studio</button></div><p style="font-size:12px;color:#718096;margin:18px 0 0">Need access? Contact your platform administrator.</p></div>`}
 async function doLogin(){
 const er=document.getElementById('er');
 try{
@@ -178,7 +197,7 @@ calls:{t:'Call log',d:'Every client call, with the next follow-up date.',f:[['da
 updates:{t:'Daily updates',d:'What each person finished and what is still pending.',f:[['date','Date','date'],['member','Team member','member'],['done','Done today','area'],['pending','Pending','area']]},
 team:{t:'Team',d:'Your team members. Their names appear in a dropdown in every section.',f:[['name','Name','text'],['role','Role',['Sales','Content','Designer','Video editor','Ads manager','Manager','Other']],['phone','Phone','tel']]},
 campaigns:{t:'Campaigns',d:'Ad campaigns per client, with spend, leads and cost per lead.',q:'status',f:[['name','Campaign','text'],['client','Client','client'],['owner','Handled by','member'],['platform','Platform',['Meta Ads','Google Ads','YouTube','Reels / Content','Other']],['start','Start date','date'],['spend','Ad spend (₹)','number'],['leadsn','Leads generated','number'],['cpl','Cost per lead','cpl'],['status','Status',['Planned','Running','Paused','Completed']]]},
-invoices:{t:'Invoices',d:'Full invoices with items, payments received and balance. Download as PDF or send on WhatsApp.',q:'status',h:['phone','addr','event','items','note'],f:[['no','Invoice no.','text'],['date','Invoice date','date'],['client','Client','client'],['phone','Client phone','tel'],['addr','Client address','text'],['event','Event / services','text'],['items','Items (one per line: description | qty | rate). Total fills in automatically.','area'],['amount','Total amount (₹)','number'],['advance','Received so far (₹)','number'],['bal','Balance due (₹)','rem'],['due','Due date','date'],['owner','Handled by','member'],['status','Status',['Pending','Partly paid','Paid']],['note','Notes','area']]},
+invoices:{t:'Invoice records',d:'Manage saved client billing records and download invoice PDFs.',q:'status',h:['phone','addr','event','items','note'],f:[['no','Invoice no.','text'],['date','Invoice date','date'],['client','Client','client'],['phone','Client phone','tel'],['addr','Client address','text'],['event','Event / services','text'],['items','Items (one per line: description | qty | rate). Total fills in automatically.','area'],['amount','Total amount (₹)','number'],['advance','Received so far (₹)','number'],['bal','Balance due (₹)','rem'],['due','Due date','date'],['owner','Handled by','member'],['status','Status',['Pending','Partly paid','Paid']],['note','Notes','area']]},
 leads:{t:'Leads',d:'Track new enquiries from first contact to closing.',q:'stage',f:[['name','Lead / business','text'],['phone','Phone','tel'],['source','Source',['WhatsApp','Instagram','Facebook','Referral','Website','Call','Other']],['value','Expected / paid amount (₹)','number'],['owner','Handled by','member'],['note','Message / notes','area'],['next','Next action date','date'],['stage','Stage',['New','Contacted','Qualified','Meeting','Proposal','Paid','Lost']]]}
 };
 const ORDER=['dashboard','tasks','clients','calls','updates','leads','quote','campaigns','invoices','team','account'];
@@ -233,10 +252,10 @@ function accountUI(){
 const a=accountData();accountLogoDraft=a.logo||(!S.accounts.length?LOGO:'');
 const preview=accountLogoDraft?`<img src="${accountLogoDraft}" alt="Business logo" style="max-width:190px;max-height:90px;object-fit:contain;background:#f4f4f4;border:1px solid var(--line);border-radius:8px;padding:8px">`:'<div class="emp">No logo uploaded</div>';
 const field=(label,key,type='text',placeholder='')=>`<div><label>${label}</label><input data-account="${key}" type="${type}" value="${esc(a[key]||'')}" placeholder="${placeholder}"></div>`;
-return `<h1>Account</h1><p class="sub">Manage the business identity used automatically on quotations and invoices. These details belong only to the selected business workspace.</p>
+return `<h1>Account</h1><p class="sub">Manage the business identity used automatically on quotations and invoices. These details belong to your studio account and appear on all new PDFs.</p>
 <div class="two"><section class="pn"><h2>Business logo</h2><div id="account-logo-preview" style="min-height:100px;display:flex;align-items:center;margin:10px 0">${preview}</div><label class="btn" style="display:inline-block;cursor:pointer">Upload logo<input id="account-logo-file" type="file" accept="image/png,image/jpeg,image/webp" hidden></label><button class="btn s" data-account-logo-reset="1" type="button">Use original logo</button><small style="display:block;color:var(--mut);margin-top:8px">PNG, JPG or WebP. This logo will appear on generated PDFs.</small></section>
 <section class="pn"><h2>Business information</h2><div class="grid" style="margin:0">${field('Business / brand name','brandName')}${field('Phone number','phone','tel')}${field('Email address','email','email')}${field('Website','website','url')}${field('Instagram','instagram')}${field('GSTIN','gstin')}</div><label>Business address</label><textarea data-account="address" rows="3" placeholder="Full business address">${esc(a.address||'')}</textarea><label>Quotation & invoice terms and conditions (one item per line)</label><textarea data-account="terms" rows="6" placeholder="Enter each term on a new line">${esc((a.terms||[]).join('\n'))}</textarea><label>Payment schedule (one per line: percentage | description)</label><textarea data-account="paymentTerms" rows="4" placeholder="25 | At booking confirmation">${esc((a.paymentTerms||[]).map(x=>x[0]+' | '+x[1]).join('\n'))}</textarea><div class="ac"><button class="btn p" data-account-save="1">Save account details</button></div></section></div>
-<div class="pn" style="margin-top:14px"><h2>Business workspace</h2><p class="sub">Each workspace has its own clients, leads, invoices, team records and document branding.</p><button class="btn" data-new-workspace="1">+ Create another business workspace</button></div>
+
 <div class="pn" style="margin-top:14px"><h2>Used on documents</h2><p class="sub" style="margin-bottom:8px">The saved logo, business name and contact details will be used on new quotation and invoice PDFs. Client details remain separate.</p><div><b>${esc(a.brandName||BRAND)}</b><div style="color:var(--mut);font-size:13px">${esc([a.phone,a.email,a.address,a.instagram,a.website,a.gstin].filter(Boolean).join(' · ')||'Add your business contact details above.')}</div></div></div>`;
 }
 function saveAccount(){
@@ -247,7 +266,7 @@ else S.accounts.unshift(Object.assign({id:uid()},next));
 save();flash('Account details saved');render();
 }
 function render(){
-document.getElementById('nav').innerHTML='<div class="brand">Agency<span>CRM</span></div>'+workspaceControl()+ORDER.map(k=>{const label=({dashboard:'Dashboard',quote:'Wedding quote',account:'Account'})[k]||M[k]?.t||k;const count=Array.isArray(S[k])?S[k].length:'';return `<button class="n${k===view?' on':''}" data-nav="${k}">${label}<i>${count}</i></button>`}).join('')+'<div class="bk"><button class="btn s" data-backup="1">Download backup</button> <button class="btn s" data-logout="1">Log out</button><label class="btn s" style="text-align:center;cursor:pointer">Restore backup<input type="file" id="rst" accept=".json" hidden></label></div>';
+document.getElementById('nav').innerHTML='<div class="brand">Studio<span>CRM</span></div>'+`<div style="padding:8px 12px 16px;color:#9db6d4;font-size:12px">${esc(workspaceList[0]?.name||'Your studio')}</div>`+ORDER.map(k=>{const label=({dashboard:'Dashboard',quote:'Wedding quote',account:'Account'})[k]||M[k]?.t||k;const count=Array.isArray(S[k])?S[k].length:'';return `<button class="n${k===view?' on':''}" data-nav="${k}">${label}<i>${count}</i></button>`}).join('')+'<div class="bk"><button class="btn s" data-backup="1">Download backup</button> <button class="btn s" data-logout="1">Log out</button><label class="btn s" style="text-align:center;cursor:pointer">Restore backup<input type="file" id="rst" accept=".json" hidden></label></div>';
 document.getElementById('main').innerHTML=view==='dashboard'?dash():view==='quote'?quoteUI():view==='account'?accountUI():list(view)}
 function form(id,pre){
 const m=M[view],r0=id?S[view].find(x=>x.id===id):(pre||{}),r=view==='tasks'&&!r0.tfor?Object.assign({},r0,{tfor:kindOf(r0)}):r0;
@@ -259,7 +278,7 @@ else if(Array.isArray(f[2]))h=`<select name="${f[0]}">${(f[2].includes(v)||!v?f[
 else h=`<input name="${f[0]}" type="${f[2]}" value="${esc(v)}">`;
 const w=view==='clients'&&['wpackage','shoot','crew','location','extra'].includes(f[0]),c=view==='tasks'&&f[0]==='client';
 return`<div${w||c?` class="${w?'wd':'cd'}"${(w&&(r.ctype||'Wedding')!=='Wedding')||(c&&kindOf(r)!=='Client task')?' hidden':''}`:''}><label>${f[1]}</label>${h}</div>`};
-document.getElementById('modal').innerHTML=`<div class="ov"><div class="md" role="dialog" aria-label="${m.t}"><h2>${id?'Edit':'Add'} · ${m.t}</h2><div id="ff">${m.f.filter(f=>!['cpl','rem','wdinfo'].includes(f[2])).map(inp).join('')}</div><div id="er" style="color:var(--bad);margin-top:8px"></div><div class="ac"><button class="btn" data-close="1">Cancel</button><button class="btn p" data-save="${id||''}">Save</button></div></div></div>`;
+document.getElementById('modal').innerHTML=`<div class="ov"><div class="md" role="dialog" aria-label="${m.t}"><h2>${id?'Edit':'Add'} · ${m.t}</h2><div id="ff">${m.f.filter(f=>!['cpl','rem','wdinfo'].includes(f[2])).map(inp).join('')}</div><div id="er" style="color:var(--bad);margin-top:8px"></div><div class="ac"><button class="btn" data-close="1">Cancel</button><button class="btn p" ${view==='invoices'?'data-invoice-download="1"':`data-save="${id||''}"`}>${view==='invoices'?'Download PDF':'Save'}</button></div></div></div>`;
 const f=document.querySelector('#ff input,#ff select');if(f)f.focus()}
 const close=()=>document.getElementById('modal').innerHTML='';
 function csv(){
@@ -274,6 +293,14 @@ else if(d.refreshDashboard){(async()=>{const btn=b;btn.disabled=true;btn.textCon
 else if(d.add)form(null,view==='tasks'&&tab?{tfor:tab}:null);
 else if(d.edit)form(d.edit);
 else if(d.close)close();
+else if(d.invoiceDownload){
+const o={};document.querySelectorAll('#ff [name]').forEach(i=>o[i.name]=i.value.trim());
+if(!o.client){document.getElementById('er').textContent='Please select or enter the client name.';return}
+if(!o.no)o.no='INV-'+new Date().getFullYear()+'-'+String(Date.now()).slice(-5);
+if(!o.date)o.date=today();
+if(!o.amount){const sm=Math.round(parseItems(o.items).reduce((a,x)=>a+x.amt,0));if(sm)o.amount=String(sm)}
+const b=ibuild(o);if(b){b.doc.save(b.fname);close();flash('Invoice PDF downloaded. Invoice document was not saved to CRM.')}
+}
 else if(d.save!==undefined){
 const o={};document.querySelectorAll('#ff [name]').forEach(i=>o[i.name]=i.value.trim());
 if(!o[M[view].f[0][0]]){document.getElementById('er').textContent='Please fill in “'+M[view].f[0][1]+'”.';return}
@@ -383,7 +410,7 @@ function quoteUI(){
 const fl=(l,k,t,ph)=>`<div><label style="display:block;font-size:13px;color:var(--mut);margin:0 0 3px">${l}</label><input data-qf="${k}" type="${t||'text'}" value="${esc(Q[k])}" placeholder="${ph||''}"${t==='number'?' min="0"':''}></div>`;
 const num=(a,v,ph,w)=>`<input type="number" min="0" ${a} value="${esc(v)}" placeholder="${ph}" style="width:${w}px">`;
 const evs=QEV.filter(e=>Q.ev[e]);
-return`<h1>Wedding quote</h1><p class="sub">Pick the events, choose services, and get the grand total with a client PDF.</p>
+return`<h1>Wedding quote</h1><p class="sub">Create a quotation, download the PDF, and separately save the customer details if needed. Quotations are not stored as documents.</p>
 <div style="display:grid;gap:14px">
 <div class="pn"><h2>Client details</h2><div class="grid" style="margin:0">${fl('Client name','name')}${fl('Phone','phone','tel')}${fl('Event location','loc')}${fl('Main event date','date','date')}<div><label style="display:block;font-size:13px;color:var(--mut);margin:0 0 3px">Handled by</label><select data-qf="owner"><option value="">Select team member</option>${S.team.map(t=>`<option${t.name===Q.owner?' selected':''}>${esc(t.name)}</option>`).join('')}</select></div></div></div>
 <div class="pn"><h2>Select events</h2><div class="bar" style="margin:0">${QEV.map(e=>`<button class="btn${Q.ev[e]?' p':''}" data-qev="${e}">${e}</button>`).join('')}</div>${evs.length?'':'<div class="emp">Choose one or more events. Each event gets its own services list.</div>'}</div>
@@ -393,7 +420,7 @@ ${evs.map(e=>`<div class="pn"><h2>${e} · Services</h2>${QSV.map((s,i)=>`<label 
 <div class="it"><span>Reels<small>Count and price per reel</small></span><span style="display:flex;gap:8px">${num('data-qr="reel"',Q.reel,'Count',80)}${num('data-qr="reelp"',Q.reelp,'₹ each',90)}</span></div>
 <div class="it"><span>Photo frames<small>Count and price per frame</small></span><span style="display:flex;gap:8px">${num('data-qr="fr"',Q.fr,'Count',80)}${num('data-qr="frp"',Q.frp,'₹ each',90)}</span></div></div>
 <div class="pn"><h2>Travelling &amp; profit</h2><div class="grid" style="margin:0">${fl('Travelling charges (₹)','travel','number','0')}${fl('Profit (%)','profit','number','0')}</div><small style="color:var(--mut);display:block;margin-top:8px">Profit is added on the services total plus travelling charges.</small></div>
-<div class="pn"><div id="qsum">${qsumHTML()}</div><label class="it" style="cursor:pointer;border-top:0"><span>Show prices in PDF<small>Rate and amount for every item. Your profit stays hidden inside the rates.</small></span><input type="checkbox" data-qchk="showp"${Q.showp?' checked':''} style="width:auto"></label><div class="bar" style="margin:14px 0 0"><button class="btn p" data-qpdf="1">Download PDF</button><button class="btn" data-qwa="1">Send on WhatsApp</button><button class="btn" data-qsave="lead">Save as lead</button><button class="btn" data-qsave="client">Save as client</button><button class="btn" data-qreset="1">Clear</button></div></div>
+<div class="pn"><div id="qsum">${qsumHTML()}</div><label class="it" style="cursor:pointer;border-top:0"><span>Show prices in PDF<small>Rate and amount for every item. Your profit stays hidden inside the rates.</small></span><input type="checkbox" data-qchk="showp"${Q.showp?' checked':''} style="width:auto"></label><div class="bar" style="margin:14px 0 0"><button class="btn p" data-qpdf="1">Download PDF</button><button class="btn" data-qwa="1">Send on WhatsApp</button><button class="btn" data-qsave="lead">Save enquiry details</button><button class="btn" data-qsave="client">Save client details</button><button class="btn" data-qreset="1">Clear</button></div></div>
 </div>`}
 function qtext(c){return qsecs(c).map(sec=>sec+': '+c.lines.filter(l=>l.sec===sec).map(l=>l.name+(l.qty>1?' x'+l.qty:'')).join(', ')).join('\n')+(c.tr?'\nTravel: '+inr(c.tr):'')+'\nQuote total: '+inr(c.grand)}
 function qsave(kind){
@@ -476,7 +503,7 @@ function invTotals(r){const it=parseItems(r.items),sum=it.reduce((a,x)=>a+x.amt,
 function nextInv(){const y=new Date().getFullYear();let n=S.invoices.length+1;const has=x=>S.invoices.some(i=>i.no===x);while(has('INV-'+y+'-'+String(n).padStart(3,'0')))n++;return'INV-'+y+'-'+String(n).padStart(3,'0')}
 function ibuild(id){
 if(!jsOK())return null;
-const r=S.invoices.find(x=>x.id===id);if(!r)return null;
+const r=(id&&typeof id==='object')?id:S.invoices.find(x=>x.id===id);if(!r)return null;
 const cl=S.clients.find(x=>x.name===r.client)||{},t=invTotals(r);
 const doc=new window.jspdf.jsPDF({unit:'pt',format:'a4'}),W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight();
 pdfHead(doc,'INVOICE','No: '+(r.no||'-'),'Date: '+fmtL(r.date||today()));
@@ -516,7 +543,7 @@ const s=Math.round(parseItems(t.value).reduce((a,x)=>a+x.amt,0)),a=document.quer
 
 document.addEventListener('click',e=>{
 const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-if(d.newWorkspace){createWorkspace();return}
+if(d.newWorkspace){flash('Studio creation is managed by the platform administrator.',1);return}
 if(d.accountSave){saveAccount();return}
 if(d.accountLogoReset){accountLogoDraft=LOGO;const p=document.getElementById('account-logo-preview');if(p)p.innerHTML=`<img src="${LOGO}" alt="Original business logo" style="max-width:190px;max-height:90px;object-fit:contain;background:#f4f4f4;border:1px solid var(--line);border-radius:8px;padding:8px">`;return}
 });

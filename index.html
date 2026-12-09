@@ -150,6 +150,9 @@ input,select,textarea{border-radius:10px;border-color:#dce5ef;padding:10px 12px;
   #nav button.n{min-width:64px;padding-left:8px;padding-right:8px;font-size:10px}
 }
 
+
+@media(max-width:760px){.ac{gap:7px}.ac button{flex:1 1 auto;min-width:115px}.md .ac [data-invoice-wa]{order:2}.md .ac [data-invoice-save]{order:3}}
+
 </style>
 </head>
 <body>
@@ -224,8 +227,8 @@ const del=Object.keys(snap).filter(i=>!cur[i]);
 try{
 if(up.length){const r=await F('/rest/v1/records',{method:'POST',headers:{Prefer:'resolution=merge-duplicates'},body:JSON.stringify(up)});if(!r.ok)throw 0;Object.assign(snap,ups)}
 if(del.length){const r=await F('/rest/v1/records?workspace_id=eq.'+encodeURIComponent(workspaceId)+'&id=in.('+del.map(encodeURIComponent).join(',')+')',{method:'DELETE'});if(!r.ok)throw 0;del.forEach(i=>delete snap[i])}
-flash('Saved')
-}catch(e){flash('Could not save. Check your internet connection and try again.',1)}}
+flash('Saved');return true
+}catch(e){flash('Could not save. Check your internet connection and try again.',1);return false}}
 function flash(t,bad){const e=document.createElement('div');e.textContent=t;e.style.cssText='position:fixed;left:50%;bottom:90px;transform:translateX(-50%);padding:8px 16px;border-radius:8px;z-index:30;font-size:14px;background:'+(bad?'var(--bad)':'var(--ink)')+';color:var(--bg)';document.body.appendChild(e);setTimeout(()=>e.remove(),bad?4000:1500)}
 function login(msg){
 document.getElementById('nav').innerHTML='';
@@ -337,7 +340,7 @@ else if(Array.isArray(f[2]))h=`<select name="${f[0]}">${(f[2].includes(v)||!v?f[
 else h=`<input name="${f[0]}" type="${f[2]}" value="${esc(v)}">`;
 const w=view==='clients'&&['wpackage','shoot','crew','location','extra'].includes(f[0]),c=view==='tasks'&&f[0]==='client';
 return`<div${w||c?` class="${w?'wd':'cd'}"${(w&&(r.ctype||'Wedding')!=='Wedding')||(c&&kindOf(r)!=='Client task')?' hidden':''}`:''}><label>${f[1]}</label>${h}</div>`};
-document.getElementById('modal').innerHTML=`<div class="ov"><div class="md" role="dialog" aria-label="${m.t}"><h2>${id?'Edit':'Add'} · ${m.t}</h2><div id="ff">${m.f.filter(f=>!['cpl','rem','wdinfo'].includes(f[2])).map(inp).join('')}</div><div id="er" style="color:var(--bad);margin-top:8px"></div><div class="ac"><button class="btn" data-close="1">Cancel</button><button class="btn p" ${view==='invoices'?'data-invoice-download="1"':`data-save="${id||''}"`}>${view==='invoices'?'Download PDF':'Save'}</button></div></div></div>`;
+document.getElementById('modal').innerHTML=`<div class="ov"><div class="md" role="dialog" aria-label="${m.t}"><h2>${id?'Edit':'Add'} · ${m.t}</h2><div id="ff">${m.f.filter(f=>!['cpl','rem','wdinfo'].includes(f[2])).map(inp).join('')}</div><div id="er" style="color:var(--bad);margin-top:8px"></div><div class="ac"><button class="btn" data-close="1">Cancel</button>${view==='invoices'?`<button class="btn" data-invoice-download="1">Download PDF</button><button class="btn" data-invoice-wa="1">Send on WhatsApp</button><button class="btn p" data-invoice-save="${id||''}">Save Invoice</button>`:`<button class="btn p" data-save="${id||''}">Save</button>`}</div></div></div>`;
 const f=document.querySelector('#ff input,#ff select');if(f)f.focus()}
 const close=()=>document.getElementById('modal').innerHTML='';
 function csv(){
@@ -352,13 +355,24 @@ else if(d.refreshDashboard){(async()=>{const btn=b;btn.disabled=true;btn.textCon
 else if(d.add)form(null,view==='tasks'&&tab?{tfor:tab}:null);
 else if(d.edit)form(d.edit);
 else if(d.close)close();
-else if(d.invoiceDownload){
+else if(d.invoiceDownload||d.invoiceSave!==undefined||d.invoiceWa){
+(async()=>{
 const o={};document.querySelectorAll('#ff [name]').forEach(i=>o[i.name]=i.value.trim());
 if(!o.client){document.getElementById('er').textContent='Please select or enter the client name.';return}
-if(!o.no)o.no='INV-'+new Date().getFullYear()+'-'+String(Date.now()).slice(-5);
+if(!o.no)o.no=nextInv();
 if(!o.date)o.date=today();
 if(!o.amount){const sm=Math.round(parseItems(o.items).reduce((a,x)=>a+x.amt,0));if(sm)o.amount=String(sm)}
-const b=ibuild(o);if(b){b.doc.save(b.fname);close();flash('Invoice PDF downloaded. Invoice document was not saved to CRM.')}
+if(!o.amount||Number(o.amount)<=0){document.getElementById('er').textContent='Please enter invoice amount or add invoice items.';return}
+let existing=d.invoiceSave?S.invoices.find(x=>x.id===d.invoiceSave):null;
+if(!existing&&d.invoiceDownload){existing=S.invoices.find(x=>x.no===o.no)}
+if(!existing){o.id=uid();S.invoices.unshift(o)}else Object.assign(existing,o);
+const saved=await save();if(!saved)return;
+const record=existing||S.invoices[0];
+close();render();
+if(d.invoiceDownload){ipdf(record.id);flash('Invoice saved and PDF downloaded.')}
+else if(d.invoiceWa){iwa(record.id);flash('Invoice saved. Opening WhatsApp sharing.')}
+else flash('Invoice details saved successfully.')
+})();
 }
 else if(d.save!==undefined){
 const o={};document.querySelectorAll('#ff [name]').forEach(i=>o[i.name]=i.value.trim());

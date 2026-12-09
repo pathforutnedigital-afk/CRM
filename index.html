@@ -247,7 +247,7 @@ else S.accounts.unshift(Object.assign({id:uid()},next));
 save();flash('Account details saved');render();
 }
 function render(){
-document.getElementById('nav').innerHTML='<div class="brand">Agency<span>CRM</span></div>'+workspaceControl()+ORDER.map(k=>`<button class="n${k===view?' on':''}" data-nav="${k}">${k==='dashboard'?'Dashboard':k==='quote'?'Wedding quote':k==='account'?'Account':M[k].t}<i>${k==='dashboard'||k==='quote'?'':S[k].length}</i></button>`).join('')+'<div class="bk"><button class="btn s" data-backup="1">Download backup</button> <button class="btn s" data-logout="1">Log out</button><label class="btn s" style="text-align:center;cursor:pointer">Restore backup<input type="file" id="rst" accept=".json" hidden></label></div>';
+document.getElementById('nav').innerHTML='<div class="brand">Agency<span>CRM</span></div>'+workspaceControl()+ORDER.map(k=>{const label=({dashboard:'Dashboard',quote:'Wedding quote',account:'Account'})[k]||M[k]?.t||k;const count=Array.isArray(S[k])?S[k].length:'';return `<button class="n${k===view?' on':''}" data-nav="${k}">${label}<i>${count}</i></button>`}).join('')+'<div class="bk"><button class="btn s" data-backup="1">Download backup</button> <button class="btn s" data-logout="1">Log out</button><label class="btn s" style="text-align:center;cursor:pointer">Restore backup<input type="file" id="rst" accept=".json" hidden></label></div>';
 document.getElementById('main').innerHTML=view==='dashboard'?dash():view==='quote'?quoteUI():view==='account'?accountUI():list(view)}
 function form(id,pre){
 const m=M[view],r0=id?S[view].find(x=>x.id===id):(pre||{}),r=view==='tasks'&&!r0.tfor?Object.assign({},r0,{tfor:kindOf(r0)}):r0;

@@ -345,12 +345,30 @@ const lead=S.leads.find(x=>x.id===id);if(!lead)return;
 const digits=String(lead.phone||'').replace(/\D/g,'').replace(/^0+/,'');
 if(!digits){flash('This lead does not have a phone number.',1);return}
 const phone=digits.length===10?'91'+digits:digits;
-const defaultMessage='Hi '+(lead.name||'there')+', thank you for your enquiry. We are happy to help you with your photography requirements. Please let us know a convenient time to discuss the details.';
-const message=prompt('Edit the WhatsApp message before sending:',defaultMessage);
+const firstContactTemplates=S.templates.filter(x=>String(x.category||'').toLowerCase()==='first contact'&&String(x.body||'').trim());
+let defaultMessage='Hi '+(lead.name||'there')+', thank you for your enquiry. Please let us know a convenient time to discuss how we can help your business.';
+let templateLabel='default message';
+if(firstContactTemplates.length===1){
+  const chosen=firstContactTemplates[0];
+  defaultMessage=chosen.body.replaceAll('{name}',lead.name||'there').replaceAll('{business}',lead.business||lead.name||'your business');
+  templateLabel=chosen.name||'First contact template';
+}else if(firstContactTemplates.length>1){
+  const menu=firstContactTemplates.map((x,i)=>(i+1)+'. '+x.name).join('\n');
+  const pick=prompt('Choose your First contact template number:\n'+menu,'1');
+  if(pick===null)return;
+  const chosen=firstContactTemplates[Number(pick)-1];
+  if(!chosen){flash('Invalid template selection.',1);return}
+  defaultMessage=chosen.body.replaceAll('{name}',lead.name||'there').replaceAll('{business}',lead.business||lead.name||'your business');
+  templateLabel=chosen.name||'First contact template';
+}else if(S.templates.length){
+  flash('No template in the “First contact” category. Create one in Message Templates; using the default message for now.',1);
+}
+const message=prompt('Review your '+templateLabel+' message before opening WhatsApp:',defaultMessage);
 if(message===null)return;
 if(!message.trim()){flash('Please enter a message before opening WhatsApp.',1);return}
 const url='https://wa.me/'+phone+'?text='+encodeURIComponent(message.trim());
 window.open(url,'_blank','noopener,noreferrer');
+flash('WhatsApp opened with your First contact message. Press Send in WhatsApp.');
 }
 function list(k){
 const m=M[k];

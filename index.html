@@ -389,7 +389,7 @@ team:{t:'Team',d:'Your team members. Their names appear in a dropdown in every s
 campaigns:{t:'Campaigns',d:'Ad campaigns per client, with spend, leads and cost per lead.',q:'status',f:[['name','Campaign','text'],['client','Client','client'],['owner','Handled by','member'],['platform','Platform',['Meta Ads','Google Ads','YouTube','Reels / Content','Other']],['start','Start date','date'],['spend','Ad spend (₹)','number'],['leadsn','Leads generated','number'],['cpl','Cost per lead','cpl'],['status','Status',['Planned','Running','Paused','Completed']]]},
 complaints:{t:'Complaints',d:'Record and track customer complaints. Select an existing client from your client list.',q:'status',f:[['client','Client','client'],['date','Complaint date','date'],['category','Complaint type',['Service issue','Delivery delay','Payment issue','Communication','Other']],['details','Complaint details','area'],['priority','Priority',['Low','Medium','High']],['owner','Handled by','member'],['resolution','Resolution / action taken','area'],['status','Status',['Open','In Progress','Resolved','Closed']]]},
 invoices:{t:'Invoice records',d:'Manage saved client billing records and download invoice PDFs.',q:'status',h:['phone','addr','event','items','note'],f:[['no','Invoice no.','text'],['date','Invoice date','date'],['client','Client','client'],['phone','Client phone','tel'],['addr','Client address','text'],['event','Event / services','text'],['items','Items (one per line: description | qty | rate). Total fills in automatically.','area'],['amount','Total amount (₹)','number'],['advance','Received so far (₹)','number'],['bal','Balance due (₹)','rem'],['due','Due date','date'],['owner','Handled by','member'],['status','Status',['Pending','Partly paid','Paid']],['note','Notes','area']]},
-leads:{t:'Leads',d:'Track new enquiries from first contact to closing.',q:'stage',f:[['name','Lead / business','text'],['phone','Phone','tel'],['source','Source',['WhatsApp','Instagram','Facebook','Referral','Website','Call','Other']],['value','Expected / paid amount (₹)','number'],['owner','Handled by','member'],['note','Message / notes','area'],['next','Next action date','date'],['stage','Stage',['New','Contacted','Qualified','Meeting','Proposal','Paid','Lost']] ]},
+leads:{t:'Leads',d:'Track new enquiries from first contact to closing.',q:'stage',f:[['name','Lead / business','text'],['phone','Phone','tel'],['address','Location / address','text'],['source','Source',['WhatsApp','Instagram','Facebook','Referral','Website','Call','Other']],['value','Expected / paid amount (₹)','number'],['owner','Handled by','member'],['note','Message / notes','area'],['next','Next action date','date'],['stage','Stage',['New','Contacted','Qualified','Meeting','Proposal','Paid','Lost']] ]},
 outreach:{t:'WhatsApp Outreach',d:'Manage prospects, prepare manual WhatsApp messages and keep a conversation log. Messages are sent manually in WhatsApp.',q:'status',f:[['name','Contact name','text'],['business','Business name','text'],['phone','WhatsApp number (with country code if possible)','tel'],['source','Prospect source',['Manual research','Referral','Website','Instagram profile','Business directory','Other']],['status','Conversation status',['Not contacted','Message prepared','Contacted','Replied','Interested','Follow-up','Converted','Not interested','Opted out']],['owner','Assigned to','member'],['followup','Next follow-up date','date'],['conversation','Conversation history (add date, sent message and reply)','area'],['notes','Internal notes','area']] },
 templates:{t:'Message Templates',d:'Create reusable WhatsApp messages for first contact, follow-ups and enquiries. Use {name} and {business} as personalisation placeholders.',f:[['name','Template name','text'],['category','Category',['First contact','Follow-up','After reply','Service introduction','Quotation follow-up','Other']],['body','Message text (use {name} and {business})','area']]} 
 };
@@ -496,12 +496,18 @@ return `<h1>Account</h1><p class="sub">Manage the business identity used automat
 <div class="two"><section class="pn"><h2>Business logo</h2><div id="account-logo-preview" style="min-height:100px;display:flex;align-items:center;margin:10px 0">${preview}</div><label class="btn" style="display:inline-block;cursor:pointer">Upload logo<input id="account-logo-file" type="file" accept="image/png,image/jpeg,image/webp" hidden></label><button class="btn s" data-account-logo-reset="1" type="button">Use original logo</button><small style="display:block;color:var(--mut);margin-top:8px">PNG, JPG or WebP. This logo will appear on generated PDFs.</small></section>
 <section class="pn"><h2>Business information</h2><div class="grid" style="margin:0">${field('Business / brand name','brandName')}${field('Phone number','phone','tel')}${field('Email address','email','email')}${field('Website','website','url')}${field('Instagram','instagram')}${field('GSTIN','gstin')}</div><label>Business address</label><textarea data-account="address" rows="3" placeholder="Full business address">${esc(a.address||'')}</textarea><label>Quotation & invoice terms and conditions (one item per line)</label><textarea data-account="terms" rows="6" placeholder="Enter each term on a new line">${esc((a.terms||[]).join('\n'))}</textarea><label>Payment schedule (one per line: percentage | description)</label><textarea data-account="paymentTerms" rows="4" placeholder="25 | At booking confirmation">${esc((a.paymentTerms||[]).map(x=>x[0]+' | '+x[1]).join('\n'))}</textarea><div class="ac"><button class="btn p" data-account-save="1">Save account details</button></div></section></div>
 
+<div class="pn" style="margin-top:14px"><h2>Bank &amp; UPI payment details</h2><p class="sub">These details appear on newly generated quotations, invoices and receipts.</p><div class="grid" style="margin:0">${field('Bank name','bankName')}${field('Account holder name','accountName')}${field('Account number','accountNumber')}${field('IFSC code','ifsc')}${field('Branch','bankBranch')}${field('UPI ID','upiId')}${field('UPI account name','upiName')}</div></div>
+<div class="pn" style="margin-top:14px"><h2>Document templates</h2><p class="sub">Choose the visual style used when creating new PDFs.</p><div class="grid" style="margin:0">
+<div><label>Quotation template</label><select data-account="quoteTemplate">${['navy|Classic Navy','blue|Modern Blue','minimal|Minimal White','dark|Premium Dark'].map(z=>{const [v,l]=z.split('|');return `<option value="${v}"${(a.quoteTemplate||'navy')===v?' selected':''}>${l}</option>`}).join('')}</select></div>
+<div><label>Invoice template</label><select data-account="invoiceTemplate">${['navy|Classic Navy','blue|Modern Blue','minimal|Minimal White','dark|Premium Dark'].map(z=>{const [v,l]=z.split('|');return `<option value="${v}"${(a.invoiceTemplate||'navy')===v?' selected':''}>${l}</option>`}).join('')}</select></div>
+<div><label>Receipt template</label><select data-account="receiptTemplate">${['navy|Classic Navy','blue|Modern Blue','minimal|Minimal White','dark|Premium Dark'].map(z=>{const [v,l]=z.split('|');return `<option value="${v}"${(a.receiptTemplate||'navy')===v?' selected':''}>${l}</option>`}).join('')}</select></div>
+</div><small style="color:var(--mut)">Your selected style applies to newly generated PDFs. Previously downloaded documents remain unchanged.</small></div>
 <div class="pn" style="margin-top:14px"><h2>Services &amp; Price List</h2><p class="sub">A standard photography service catalogue is available automatically. Load missing standard services whenever needed, or add your own custom services and categories. These prices are used in new quotations.</p><div class="grid" style="grid-template-columns:1fr 1fr 1fr;align-items:end"><div><label>Service category</label><input id="svc-category" list="svc-category-options" placeholder="e.g. Wedding, Drone, Birthday"><datalist id="svc-category-options">${[...new Set([...(a.services||defaultServices()).map(x=>x.category),...['Engagement','Haldi','Mehendi','Wedding','Pre-wedding','Albums & storage','Deliverables','Other']])].map(x=>`<option value="${esc(x)}"></option>`).join('')}</datalist></div><div><label>Service name</label><input id="svc-name" placeholder="e.g. Candid Photography"></div><div><label>Price (₹)</label><input id="svc-price" type="number" min="0" placeholder="Enter your price"></div></div><div class="ac" style="justify-content:space-between;flex-wrap:wrap"><button class="btn" type="button" data-service-load-defaults="1">＋ Load standard photography services</button><button class="btn p" type="button" data-service-add="1">+ Add my service</button></div><div id="service-list">${(a.services||defaultServices()).map((x,i)=>`<div class="it"><span><b>${esc(x.name)}</b><small>${esc(x.category)} · ${inr(x.price)}</small></span><span><button class="btn s" data-service-edit="${i}" type="button">Edit</button> <button class="btn s" data-service-delete="${i}" type="button">Delete</button></span></div>`).join('')||'<div class="emp">No services added yet.</div>'}</div><small style="color:var(--mut)">Each studio has its own independent service list and prices. Adding standard services will not overwrite your custom prices. Existing quotations keep their original saved amounts.</small></div>
 <div class="pn" style="margin-top:14px"><h2>Used on documents</h2><p class="sub" style="margin-bottom:8px">The saved logo, business name and contact details will be used on new quotation and invoice PDFs. Client details remain separate.</p><div><b>${esc(a.brandName||BRAND)}</b><div style="color:var(--mut);font-size:13px">${esc([a.phone,a.email,a.address,a.instagram,a.website,a.gstin].filter(Boolean).join(' · ')||'Add your business contact details above.')}</div></div></div>`;
 }
 function saveAccount(){
 const old=accountData(),v=k=>document.querySelector(`[data-account="${k}"]`)?.value?.trim()||'';
-const parseLines=x=>String(x||'').split('\n').map(t=>t.trim()).filter(Boolean);const pay=parseLines(v('paymentTerms')).map(line=>{const z=line.split('|');return [Math.max(0,Number(z[0].trim())||0),(z.slice(1).join('|').trim()||'Payment due')]}).filter(x=>x[0]>0);const next={brandName:v('brandName')||BRAND,phone:v('phone'),email:v('email'),website:v('website'),instagram:v('instagram'),gstin:v('gstin'),address:v('address'),logo:accountLogoDraft||old.logo||LOGO,terms:parseLines(v('terms')).length?parseLines(v('terms')):old.terms,paymentTerms:pay,services:old.services||defaultServices()};
+const parseLines=x=>String(x||'').split('\n').map(t=>t.trim()).filter(Boolean);const pay=parseLines(v('paymentTerms')).map(line=>{const z=line.split('|');return [Math.max(0,Number(z[0].trim())||0),(z.slice(1).join('|').trim()||'Payment due')]}).filter(x=>x[0]>0);const next={brandName:v('brandName')||BRAND,phone:v('phone'),email:v('email'),website:v('website'),instagram:v('instagram'),gstin:v('gstin'),address:v('address'),bankName:v('bankName'),accountName:v('accountName'),accountNumber:v('accountNumber'),ifsc:v('ifsc'),bankBranch:v('bankBranch'),upiId:v('upiId'),upiName:v('upiName'),quoteTemplate:v('quoteTemplate')||'navy',invoiceTemplate:v('invoiceTemplate')||'navy',receiptTemplate:v('receiptTemplate')||'navy',logo:accountLogoDraft||old.logo||LOGO,terms:parseLines(v('terms')).length?parseLines(v('terms')):old.terms,paymentTerms:pay,services:old.services||defaultServices()};
 if(S.accounts.length)S.accounts[0]=Object.assign({},S.accounts[0],next,{id:S.accounts[0].id});
 else S.accounts.unshift(Object.assign({id:uid()},next));
 save();flash('Account details saved');render();
@@ -731,9 +737,9 @@ const fmtL=d=>d?new Date(d+'T00:00:00').toLocaleDateString('en-IN',{day:'numeric
 const jsOK=()=>{if(window.jspdf&&window.jspdf.jsPDF)return true;flash('PDF tool could not load. Check your internet connection and refresh.',1);return false};
 function pdfHead(doc,title,l1,l2){
 const W=doc.internal.pageSize.getWidth(),a=accountData();
-doc.setFillColor(...PI);doc.rect(0,0,W,100,'F');
+const style=(title==='QUOTATION'?a.quoteTemplate:title==='INVOICE'?a.invoiceTemplate:a.receiptTemplate)||'navy';const pal={navy:[20,20,20],blue:[20,90,158],minimal:[245,247,250],dark:[10,25,45]};const head=pal[style]||pal.navy;doc.setFillColor(...head);doc.rect(0,0,W,100,'F');
 const logo=a.logo,lw=132,lh=lw/LR;try{doc.addImage(logo,logo.startsWith('data:image/jpeg')?'JPEG':logo.startsWith('data:image/webp')?'WEBP':'PNG',40,18,lw,lh)}catch(e){doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(13);doc.text(a.brandName||BRAND,40,42)}
-doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text(String(a.brandName||BRAND),190,40,{maxWidth:W-330});doc.setFont('helvetica','bold');doc.setFontSize(20);doc.text(title,W-40,46,{align:'right'});
+doc.setTextColor(style==='minimal'?20:255,style==='minimal'?35:255,style==='minimal'?55:255);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text(String(a.brandName||BRAND),190,40,{maxWidth:W-330});doc.setFont('helvetica','bold');doc.setFontSize(20);doc.text(title,W-40,46,{align:'right'});
 doc.setFont('helvetica','normal');doc.setFontSize(10);doc.text(l1||'',W-40,64,{align:'right'});if(l2)doc.text(l2,W-40,79,{align:'right'})}
 function pdfTerms(doc,y,total){
 const W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight(),mw=W-80-18;
@@ -756,6 +762,17 @@ doc.save(fname);
 const n=String(phone||'').replace(/\D/g,'');
 window.open('https://wa.me/'+(n?(n.length===10?'91'+n:n):'')+'?text='+encodeURIComponent(text),'_blank');
 flash('PDF downloaded. Attach it in the WhatsApp chat.')}
+function pdfPaymentDetails(doc,y,total){
+const a=accountData(),W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight();
+const bank=[a.bankName&&('Bank: '+a.bankName),a.accountName&&('Account holder: '+a.accountName),a.accountNumber&&('Account number: '+a.accountNumber),a.ifsc&&('IFSC: '+a.ifsc),a.bankBranch&&('Branch: '+a.bankBranch),a.upiId&&('UPI ID: '+a.upiId),a.upiName&&('UPI name: '+a.upiName)].filter(Boolean);
+if(!bank.length)return y;
+const lines=bank.flatMap(x=>doc.splitTextToSize(x,W-104));const h=30+lines.length*13;
+if(y+h>H-60){doc.addPage();y=50}
+doc.setFillColor(239,245,251);doc.roundedRect(40,y,W-80,h,7,7,'F');
+doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(20,55,90);doc.text('PAYMENT DETAILS',52,y+17);
+doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(45,55,65);doc.text(lines,52,y+32);
+return y+h+12;
+}
 /* ===== QUOTE PDF ===== */
 function qlinesP(c){const base=c.sub+c.pr,f=c.sub?base/c.sub:1;const L=c.lines.map(l=>Object.assign({},l,{p:Math.round(l.amt*f)}));if(L.length)L[L.length-1].p+=base-L.reduce((a,l)=>a+l.p,0);return L}
 function qitems(c){const a=qlinesP(c).map(l=>((l.sec==='Albums & storage'||l.sec==='Deliverables')?'':l.sec+' - ')+l.name+' | '+l.qty+' | '+(+(l.p/l.qty).toFixed(4)));if(c.tr)a.push('Travelling charges | 1 | '+c.tr);return a.join('\n')}
@@ -783,7 +800,7 @@ doc.setFontSize(15);doc.text(rs(c.grand),W-55,y+29,{align:'right'});
 doc.setTextColor(...PM);doc.setFont('helvetica','normal');doc.setFontSize(9.5);
 if(c.tr)doc.text('Includes travelling charges.',W-300,y+62);
 doc.text('Thank you for considering us for your special day.',40,y+29);
-pdfTerms(doc,y+88,c.grand);
+const ty=pdfTerms(doc,y+88,c.grand);pdfPaymentDetails(doc,ty+8,c.grand);
 pdfFoot(doc);
 return{doc,fname:'Quote-'+(Q.name||'client').replace(/[^\w]+/g,'-')+'.pdf',c,evl}}
 function qpdf(){const b=qbuild();if(b)b.doc.save(b.fname)}
@@ -815,7 +832,7 @@ doc.setFillColor(...PI);doc.roundedRect(lx-10,y-4,260,44,6,6,'F');
 doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(12);doc.text('Balance due',lx+4,y+22);doc.setFontSize(15);doc.text(rs(t.bal),rx-12,y+23,{align:'right'});
 y+=70;
 if(r.note){doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.setTextColor(60,58,50);const ls=doc.splitTextToSize('Note: '+r.note,W-80);if(y+ls.length*13>H-80){doc.addPage();y=50}doc.text(ls,40,y);y+=ls.length*13+14}
-pdfTerms(doc,y,t.tot);
+const ty=pdfTerms(doc,y,t.tot);pdfPaymentDetails(doc,ty+8,t.tot);
 pdfFoot(doc);
 return{doc,fname:'Invoice-'+(r.no||'draft').replace(/[^\w]+/g,'-')+'.pdf',r,t,ph:r.phone||cl.phone||''}}
 function ipdf(id){const b=ibuild(id);if(b)b.doc.save(b.fname)}
@@ -847,7 +864,7 @@ const text=(value,x,y,maxWidth,size=10,style='normal',color=ink)=>{
 };
 
 // Branded dark header with studio logo and receipt metadata.
-d.setFillColor(...ink);d.rect(0,0,W,116,'F');
+const receiptStyle=a.receiptTemplate||'navy';const receiptHead=({navy:[20,20,20],blue:[20,90,158],minimal:[245,247,250],dark:[10,25,45]})[receiptStyle]||ink;d.setFillColor(...receiptHead);d.rect(0,0,W,116,'F');
 let logoAdded=false;
 if(a.logo){
  try{
@@ -862,12 +879,12 @@ if(!logoAdded){
 const brandX=logoAdded?170:left;
 d.setFont('helvetica','bold');d.setFontSize(12);d.setTextColor(...white);
 d.text(String(a.brandName||'Photography Studio'),brandX,34,{maxWidth:W-brandX-210});
-d.setFont('helvetica','normal');d.setFontSize(8.5);d.setTextColor(225,225,225);
+d.setFont('helvetica','normal');d.setFontSize(8.5);d.setTextColor(...(receiptStyle==='minimal'?muted:[225,225,225]));
 const contact=[a.phone,a.email,a.website].filter(Boolean).join('  |  ');
 if(contact)d.text(d.splitTextToSize(contact,W-brandX-210).slice(0,2),brandX,51);
 d.setFont('helvetica','bold');d.setFontSize(19);d.setTextColor(...white);
 d.text('PAYMENT RECEIPT',right,45,{align:'right'});
-d.setFont('helvetica','normal');d.setFontSize(9);d.setTextColor(230,230,230);
+d.setFont('helvetica','normal');d.setFontSize(9);d.setTextColor(...(receiptStyle==='minimal'?muted:[230,230,230]));
 d.text('Receipt No. '+(r.receiptNo||'-'),right,66,{align:'right'});
 d.text('Date: '+dateFmt(r.date),right,81,{align:'right'});
 
@@ -927,6 +944,15 @@ d.setDrawColor(...line);d.line(right-160,y,right,y);
 d.setFont('helvetica','normal');d.setFontSize(8);d.setTextColor(...muted);
 d.text('Authorized signature',right,y+13,{align:'right'});
 
+// Bank and UPI details for client payment.
+const payLines=[a.bankName&&('Bank: '+a.bankName),a.accountName&&('Account holder: '+a.accountName),a.accountNumber&&('Account number: '+a.accountNumber),a.ifsc&&('IFSC: '+a.ifsc),a.bankBranch&&('Branch: '+a.bankBranch),a.upiId&&('UPI ID: '+a.upiId),a.upiName&&('UPI name: '+a.upiName)].filter(Boolean);
+if(payLines.length){
+ const boxH=25+payLines.length*12;
+ if(y+boxH>H-65){d.addPage();y=55}
+ d.setFillColor(...soft);d.roundedRect(left,y,contentW,boxH,6,6,'F');
+ d.setFont('helvetica','bold');d.setFontSize(9);d.setTextColor(...ink);d.text('PAYMENT DETAILS',left+12,y+16);
+ d.setFont('helvetica','normal');d.setFontSize(8.5);d.setTextColor(...muted);d.text(payLines,left+12,y+31);
+}
 // Footer on the page.
 d.setDrawColor(...line);d.line(left,H-48,right,H-48);
 d.setFont('helvetica','normal');d.setFontSize(8);d.setTextColor(...muted);

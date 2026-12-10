@@ -192,6 +192,80 @@ input,select,textarea{border-radius:10px;border-color:#dce5ef;padding:10px 12px;
 .wa-compose .ac{display:flex;justify-content:flex-end;gap:9px;margin-top:18px;flex-wrap:wrap}
 @media(max-width:600px){.wa-compose{padding:18px;width:calc(100vw - 20px)}.wa-compose textarea{min-height:210px}}
 
+
+
+/* ===== RESPONSIVE PROFESSIONAL WORKSPACE REFINEMENT ===== */
+:root{--space-1:8px;--space-2:12px;--space-3:18px;--space-4:24px;--space-5:32px}
+html{scroll-behavior:smooth}
+body{min-width:320px;overflow-x:hidden}
+.app{width:100%;min-height:100vh}
+nav{flex:0 0 248px;width:248px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+main{width:calc(100% - 248px);max-width:none;min-width:0;padding:clamp(22px,2.4vw,40px) clamp(20px,2.6vw,46px) 48px}
+#main{width:100%;max-width:1720px;margin:0 auto;min-width:0}
+h1{line-height:1.18;margin-bottom:8px}
+.sub{line-height:1.6;margin-bottom:22px}
+.bar{align-items:center;gap:10px 12px;margin:0 0 20px}
+.bar input{flex:1 1 260px;min-width:180px;max-width:420px}
+.bar select{flex:0 1 230px;min-width:160px}
+.bar .btn,.bar label.btn{display:inline-flex;align-items:center;justify-content:center;min-height:42px}
+.pn{padding:clamp(16px,1.5vw,24px);margin-bottom:16px}
+.grid{gap:14px;margin:0 0 20px}
+.two{gap:18px;align-items:start}
+.tw{width:100%;max-width:100%;overflow:auto;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:#c6d5e6 transparent}
+.tw table{width:100%;min-width:980px;border-collapse:separate;border-spacing:0;table-layout:auto}
+.tw th{position:sticky;top:0;z-index:2;padding:14px 15px;font-size:12px;letter-spacing:.015em;white-space:nowrap;background:#f3f7fc;border-bottom:1px solid #dce6f1}
+.tw td{padding:14px 15px;line-height:1.5;font-size:13px;vertical-align:middle;white-space:nowrap;max-width:260px}
+.tw td.tx{white-space:normal;min-width:180px;max-width:280px;overflow-wrap:anywhere;line-height:1.5;color:#52677f}
+.tw td:last-child,.tw th:last-child{position:sticky;right:0;z-index:1;background:#fff;min-width:180px;max-width:240px;white-space:normal;box-shadow:-8px 0 12px rgba(22,49,82,.035)}
+.tw th:last-child{z-index:3;background:#f3f7fc}
+.tw td:last-child .btn{margin:2px 3px 2px 0}
+.tw tr:hover td{background:#f8fbff}
+.tw tr:hover td:last-child{background:#f8fbff}
+.tw-leads table{min-width:1260px}
+.tw-outreach table{min-width:1180px}
+.tw-clients table,.tw-invoices table{min-width:1120px}
+.tw td select{max-width:160px;min-height:34px}
+.btn{min-height:38px}
+.btn.s{min-height:30px}
+.md{max-width:680px;width:min(680px,calc(100vw - 36px));padding:26px;max-height:min(88vh,900px)}
+.md form,.md .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}
+.md label{margin-top:12px}
+.md textarea{min-height:100px;resize:vertical}
+.ac{gap:10px;flex-wrap:wrap}
+input,select,textarea{min-width:0}
+@media(min-width:1600px){main{padding-left:48px;padding-right:48px}#main{max-width:1800px}.tw td{padding:16px 18px;font-size:14px}.tw th{padding:15px 18px}}
+@media(min-width:761px) and (max-width:1100px){nav{flex-basis:214px;width:214px;padding:20px 10px}main{width:calc(100% - 214px);padding:24px 20px 40px}.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.bar input{max-width:none}.two{grid-template-columns:1fr}}
+@media(max-width:760px){
+ nav{width:auto;flex-basis:auto;overflow-x:auto;overflow-y:hidden}
+ main{width:100%;max-width:none;padding:20px 14px 104px}
+ #main{max-width:none}
+ .bar{display:flex;align-items:stretch;gap:8px;margin-bottom:16px}
+ .bar input{flex:1 1 100%;max-width:none;min-width:100%}
+ .bar select{flex:1 1 100%;max-width:none;min-width:0}
+ .bar .btn,.bar label.btn{flex:1 1 calc(50% - 8px);min-width:0;white-space:normal;text-align:center;font-size:12px;padding:9px 10px}
+ .tw{border-radius:12px}
+ .tw table,.tw-leads table,.tw-outreach table{min-width:920px}
+ .tw td:last-child,.tw th:last-child{min-width:170px}
+ .tw td{padding:11px 12px;font-size:12px}
+ .tw th{padding:12px;font-size:11px}
+ .md form,.md .form-grid{grid-template-columns:1fr}
+ .two{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:420px){main{padding-left:11px;padding-right:11px}.bar .btn,.bar label.btn{flex-basis:100%}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* ===== PREMIUM ANALYTICS & VISUAL SYSTEM ===== */
+:root{--bg:#f3f7fc;--card:#ffffff;--ink:#102a43;--mut:#647b93;--line:#e1eaf3;--acc:#1769aa;--accbg:#e8f2fc;--bad:#c2413a;--badbg:#fff0ee;--warn:#9a6700;--warnbg:#fff6df;color-scheme:light}
+body{background:radial-gradient(ellipse at 12% 0%,rgba(36,116,184,.07),transparent 34%),var(--bg);color:var(--ink)}
+nav{background:linear-gradient(180deg,#0c2948 0%,#123c65 100%);border:0;box-shadow:8px 0 30px rgba(15,45,77,.10);color:#fff}
+nav .brand{color:#fff;font-size:21px;letter-spacing:-.04em;padding:10px 12px 18px}nav .brand span{color:#8ec8ff}nav button.n{color:#c2d5e8;margin:2px 0;padding:11px 13px;border-radius:10px;font-size:13px;transition:.18s}nav button.n:hover{background:rgba(255,255,255,.09);color:#fff}nav button.n.on{background:linear-gradient(90deg,rgba(104,177,238,.24),rgba(104,177,238,.10));color:#fff;box-shadow:inset 3px 0 #73baff}nav button.n i{color:#d3e8fb;background:rgba(255,255,255,.10);border-radius:20px;padding:1px 7px;font-style:normal;font-size:11px}
+main{padding-top:clamp(26px,3vw,48px)}h1{font-size:clamp(26px,2.2vw,34px);font-weight:780;letter-spacing:-.045em;color:#102f50}.sub{color:#6a8199;line-height:1.65}.pn,.st{border:1px solid #e3ebf4;border-radius:17px;box-shadow:0 5px 20px rgba(21,55,88,.045);background:#fff}.pn{padding:22px}.pn h2{font-size:16px;font-weight:750;color:#183b5e;margin:0 0 15px}.st{padding:19px 20px;position:relative;overflow:hidden}.st:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(#2e8bd0,#1769aa)}.st b{font-size:clamp(25px,2vw,32px);color:#153b60;letter-spacing:-.05em}.st span{display:block;color:#71869b;font-size:12px;font-weight:650;margin-top:7px}.btn{border-radius:10px;transition:transform .15s,box-shadow .15s,border-color .15s}.btn:hover{transform:translateY(-1px);box-shadow:0 5px 14px rgba(20,67,108,.10);border-color:#b8cde0}.btn.p{background:linear-gradient(135deg,#1769aa,#287fc0);border-color:#1769aa;box-shadow:0 5px 12px rgba(23,105,170,.16)}input,select,textarea{border-radius:10px;border-color:#dce6f0;padding:10px 12px}input:focus,select:focus,textarea:focus{outline:0;border-color:#438dca;box-shadow:0 0 0 3px rgba(43,128,192,.12)}
+.dash-head{padding:22px 24px;border-radius:18px;background:linear-gradient(115deg,#102f50,#1b5689);color:#fff;box-shadow:0 12px 30px rgba(15,54,91,.15);margin-bottom:20px}.dash-head h1{color:#fff}.dash-head .sub,.dash-head .sync-note{color:#c3d9ec}.dash-head .btn{background:rgba(255,255,255,.10);border-color:rgba(255,255,255,.25);color:#fff}.dash-head .btn.p{background:#fff;color:#14588e;border-color:#fff}.dash-head .dash-actions{flex-wrap:wrap}
+.analytics-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(280px,.75fr);gap:16px;margin:0 0 20px}.chart-card{background:#fff;border:1px solid #e2ebf4;border-radius:18px;padding:22px;box-shadow:0 5px 20px rgba(21,55,88,.045);min-width:0}.chart-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:18px}.chart-head h2{font-size:16px;color:#183b5e;margin:0 0 4px}.chart-head p{font-size:12px;color:#8193a6;margin:0}.chart-tag{font-size:11px;font-weight:750;color:#1769aa;background:#eaf4fd;border-radius:20px;padding:6px 10px;white-space:nowrap}.bar-chart{display:grid;gap:13px}.bar-line{display:grid;grid-template-columns:minmax(90px,135px) 1fr 34px;gap:10px;align-items:center;font-size:12px;color:#5d748b}.bar-track{height:10px;border-radius:20px;background:#edf3f8;overflow:hidden}.bar-fill{height:100%;border-radius:20px;background:linear-gradient(90deg,#1769aa,#63afe8);min-width:0}.bar-num{text-align:right;font-weight:750;color:#244b70;font-variant-numeric:tabular-nums}.donut-wrap{display:flex;align-items:center;justify-content:center;gap:22px;min-height:170px}.donut{width:142px;height:142px;border-radius:50%;background:conic-gradient(#1769aa 0 0,#eaf0f6 0 100%);position:relative;flex:0 0 auto}.donut:after{content:"";position:absolute;inset:15px;background:#fff;border-radius:50%}.donut-center{position:absolute;inset:0;z-index:1;display:grid;place-content:center;text-align:center;color:#163b60;font-size:25px;font-weight:800}.donut-center small{font-size:10px;color:#8294a7;font-weight:650}.legend{display:grid;gap:10px;font-size:12px;color:#607991}.legend-row{display:flex;align-items:center;gap:8px}.legend-dot{width:9px;height:9px;border-radius:3px;background:#1769aa}.empty-chart{padding:25px;text-align:center;color:#8a9bad;background:#f7fafd;border:1px dashed #d8e4ef;border-radius:12px;font-size:12px}
+.it{border-bottom:1px solid #edf2f7;padding:13px 0}.it:last-child{border-bottom:0}.tg{border-radius:20px;padding:5px 9px;background:#edf5fc;color:#28628f;font-size:11px;font-weight:700}.tw{border:1px solid #e3ebf4;border-radius:14px}.tw th{background:#f4f8fc;color:#526d87}.tw td{border-bottom:1px solid #edf2f7}.md{border-radius:18px;box-shadow:0 25px 90px rgba(10,38,66,.25)}
+@media(max-width:900px){.analytics-grid{grid-template-columns:1fr}.dash-head{padding:19px}}
+@media(max-width:560px){.dash-head{padding:17px;border-radius:14px}.dash-actions{width:100%}.dash-actions .btn{flex:1}.chart-card{padding:17px}.bar-line{grid-template-columns:90px 1fr 28px;gap:7px}.donut-wrap{gap:14px}.donut{width:120px;height:120px}}
+
 </style>
 </head>
 <body>
@@ -359,7 +433,7 @@ function openLeadWhatsApp(id){openWhatsAppComposer('lead',id)}
 
 function list(k){
 const m=M[k];
-return`<h1>${m.t}</h1><p class="sub">${m.d}</p>${k==='outreach'?`<div class="pn" style="margin-bottom:12px"><b>Manual WhatsApp workflow</b><p class="sub" style="margin:5px 0 0">Add a prospect, prepare a personalised message, press Send in WhatsApp, then edit Conversation history to record the message and their reply. This version does not automatically read incoming WhatsApp messages or send in the background.</p></div>${(()=>{const t=today(),due=S.outreach.filter(x=>x.followup&&x.followup<=t&&!['Converted','Not interested','Opted out'].includes(x.status)).sort((a,b)=>a.followup.localeCompare(b.followup));return `<div class="pn" style="margin-bottom:12px"><b>Follow-up reminders · ${due.length} due</b>${due.length?due.map(x=>`<div class="it"><div>${esc(x.name||'No name')}<small>${esc(x.business||'')} · ${fmt(x.followup)} · ${esc(x.status||'')}</small></div><button class="btn s" data-edit="${x.id}">Update</button></div>`).join(''):'<p class="sub" style="margin:5px 0 0">No outreach follow-ups due today.</p>'}</div>`})()}`:''}<div class="bar"><input id="srch" placeholder="Search ${m.t.toLowerCase()}" value="${esc(term)}" aria-label="Search">${m.f.some(f=>f[2]==='member')?`<select id="memf" style="max-width:200px" aria-label="Filter by team member"><option value="">All team members</option>${S.team.map(t=>`<option${t.name===mem?' selected':''}>${esc(t.name)}</option>`).join('')}</select>`:''}<button class="btn p" data-add="1">Add new</button><button class="btn" data-csv="1">Export to Excel (CSV)</button>${k==='clients'?`<select id="due-filter" style="max-width:190px"><option value="">All payment statuses</option><option value="due">Due payment</option><option value="paid">Fully paid</option></select>`:''}${k==='leads'?`<label class="btn" style="cursor:pointer">Upload Excel<input type="file" id="xl" accept=".xlsx,.xls,.csv" hidden></label><button class="btn" data-tpl="1">Download template</button>`:''}${k==='outreach'?`<select id="outreach-template-filter" style="max-width:190px" aria-label="Choose message template category">${['All','First contact','Follow-up','After reply','Service introduction','Quotation follow-up','Other'].map(v=>`<option value="${esc(v)}"${outreachTemplateFilter===v?' selected':''}>${v==='All'?'All message types':v}</option>`).join('')}</select><label class="btn p" style="cursor:pointer">Bulk add from Excel<input type="file" id="xl-outreach" accept=".xlsx,.xls,.csv" hidden></label><button class="btn" data-outreach-template="1">Download Excel template</button>`:''}</div>${k==='tasks'?`<div class="bar">${[['','All tasks'],['Team task','Team tasks'],['Client task','Client tasks']].map(t=>`<button class="btn s${tab===t[0]?' p':''}" data-tab="${t[0]}">${t[1]} (${S.tasks.filter(x=>!t[0]||kindOf(x)===t[0]).length})</button>`).join('')}</div>`:''}<div class="tw"><table><thead><tr>${vf(m).map(f=>`<th>${f[1]}</th>`).join('')}<th></th></tr></thead><tbody id="tb">${rows(k)}</tbody></table></div>`}
+return`<h1>${m.t}</h1><p class="sub">${m.d}</p>${k==='outreach'?`<div class="pn" style="margin-bottom:12px"><b>Manual WhatsApp workflow</b><p class="sub" style="margin:5px 0 0">Add a prospect, prepare a personalised message, press Send in WhatsApp, then edit Conversation history to record the message and their reply. This version does not automatically read incoming WhatsApp messages or send in the background.</p></div>${(()=>{const t=today(),due=S.outreach.filter(x=>x.followup&&x.followup<=t&&!['Converted','Not interested','Opted out'].includes(x.status)).sort((a,b)=>a.followup.localeCompare(b.followup));return `<div class="pn" style="margin-bottom:12px"><b>Follow-up reminders · ${due.length} due</b>${due.length?due.map(x=>`<div class="it"><div>${esc(x.name||'No name')}<small>${esc(x.business||'')} · ${fmt(x.followup)} · ${esc(x.status||'')}</small></div><button class="btn s" data-edit="${x.id}">Update</button></div>`).join(''):'<p class="sub" style="margin:5px 0 0">No outreach follow-ups due today.</p>'}</div>`})()}`:''}<div class="bar"><input id="srch" placeholder="Search ${m.t.toLowerCase()}" value="${esc(term)}" aria-label="Search">${m.f.some(f=>f[2]==='member')?`<select id="memf" style="max-width:200px" aria-label="Filter by team member"><option value="">All team members</option>${S.team.map(t=>`<option${t.name===mem?' selected':''}>${esc(t.name)}</option>`).join('')}</select>`:''}<button class="btn p" data-add="1">Add new</button><button class="btn" data-csv="1">Export to Excel (CSV)</button>${k==='clients'?`<select id="due-filter" style="max-width:190px"><option value="">All payment statuses</option><option value="due">Due payment</option><option value="paid">Fully paid</option></select>`:''}${k==='leads'?`<label class="btn" style="cursor:pointer">Upload Excel<input type="file" id="xl" accept=".xlsx,.xls,.csv" hidden></label><button class="btn" data-tpl="1">Download template</button>`:''}${k==='outreach'?`<select id="outreach-template-filter" style="max-width:190px" aria-label="Choose message template category">${['All','First contact','Follow-up','After reply','Service introduction','Quotation follow-up','Other'].map(v=>`<option value="${esc(v)}"${outreachTemplateFilter===v?' selected':''}>${v==='All'?'All message types':v}</option>`).join('')}</select><label class="btn p" style="cursor:pointer">Bulk add from Excel<input type="file" id="xl-outreach" accept=".xlsx,.xls,.csv" hidden></label><button class="btn" data-outreach-template="1">Download Excel template</button>`:''}</div>${k==='tasks'?`<div class="bar">${[['','All tasks'],['Team task','Team tasks'],['Client task','Client tasks']].map(t=>`<button class="btn s${tab===t[0]?' p':''}" data-tab="${t[0]}">${t[1]} (${S.tasks.filter(x=>!t[0]||kindOf(x)===t[0]).length})</button>`).join('')}</div>`:''}<div class="tw tw-${k}"><table><thead><tr>${vf(m).map(f=>`<th>${f[1]}</th>`).join('')}<th>Actions</th></tr></thead><tbody id="tb">${rows(k)}</tbody></table></div>`}
 function outreachReports(){
 const a=S.outreach,total=a.length,contacted=a.filter(x=>['Contacted','Replied','Interested','Follow-up','Converted'].includes(x.status)).length,replies=a.filter(x=>['Replied','Interested','Follow-up','Converted'].includes(x.status)).length,interested=a.filter(x=>['Interested','Follow-up','Converted'].includes(x.status)).length,converted=a.filter(x=>x.status==='Converted').length,follow=a.filter(x=>x.followup&&x.followup<=today()&&!['Converted','Not interested','Opted out'].includes(x.status)).length;
 const statuses=['Not contacted','Message prepared','Contacted','Replied','Interested','Follow-up','Converted','Not interested','Opted out'];
@@ -380,6 +454,13 @@ const shoots=S.clients.filter(x=>x.shoot&&x.shoot>=t).sort((a,b)=>a.shoot.locale
 const tl=a=>a.length?a.map(x=>`<div class="it"><div>${esc(x.title)}<small>${esc(x.client||'Team task')} · ${esc(x.assignee||'Unassigned')}${x.due<t?' · due '+fmt(x.due):''}</small></div><span class="tg ${x.priority==='High'?'bad':''}">${esc(x.status)}</span></div>`).join(''):'<div class="emp">All clear.</div>';
 return`<div class="dash-head"><div><h1>Good ${new Date().getHours()<12?'morning':new Date().getHours()<17?'afternoon':'evening'}</h1><p class="sub" style="margin:4px 0 0">${new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'})} · ${esc(accountData().brandName||'Your workspace')}</p><div class="sync-note" id="sync-note">Live workspace data · auto-refresh every 30 seconds</div></div><div class="dash-actions"><button class="btn" data-refresh-dashboard="1">↻ Refresh data</button><button class="btn p" data-nav="tasks">+ Add task</button></div></div>
 <div class="grid"><div class="st"><b>${due.length}</b><span>Tasks due today</span></div><div class="st ${over.length?'bad':''}"><b>${over.length}</b><span>Overdue tasks</span></div><div class="st ${fu.length?'bad':''}"><b>${fu.length}</b><span>Follow-up calls due</span></div><div class="st ${ofu.length?'bad':''}"><b>${ofu.length}</b><span>WhatsApp follow-ups due</span></div><div class="st"><b>${act}</b><span>Active clients</span></div><div class="st"><b>${pipe.length}</b><span>Open leads · ₹${val.toLocaleString('en-IN')}</span></div><div class="st ${pover.length?'bad':''}"><b>₹${pamt.toLocaleString('en-IN')}</b><span>Payments pending${pover.length?' · '+pover.length+' overdue':''}</span></div></div>
+<div class="analytics-grid">
+<div class="chart-card"><div class="chart-head"><div><h2>Lead pipeline</h2><p>Current lead distribution by stage</p></div><span class="chart-tag">${S.leads.length} total leads</span></div>
+${(()=>{const stages=['New','Contacted','Qualified','Proposal','Negotiation','Won','Lost'];const counts=stages.map(k=>S.leads.filter(x=>(x.stage||'New').toLowerCase()===k.toLowerCase()).length);const max=Math.max(1,...counts);return S.leads.length?`<div class="bar-chart">${stages.map((k,i)=>`<div class="bar-line"><span>${k}</span><div class="bar-track"><div class="bar-fill" style="width:${counts[i]/max*100}%"></div></div><b class="bar-num">${counts[i]}</b></div>`).join('')}</div>`:'<div class="empty-chart">Your lead pipeline chart will appear when you add leads.</div>'})()}
+</div>
+<div class="chart-card"><div class="chart-head"><div><h2>Payment overview</h2><p>Invoice collection status</p></div><span class="chart-tag">₹${pamt.toLocaleString('en-IN')} pending</span></div>
+${(()=>{const paid=S.invoices.filter(x=>x.status==='Paid').reduce((a,x)=>a+Number(x.amount||0),0);const pending=pamt;const total=paid+pending;const pct=total?Math.round(paid/total*100):0;return total?`<div class="donut-wrap"><div class="donut" style="background:conic-gradient(#1769aa 0 ${pct}%,#eaf0f6 ${pct}% 100%)"><div class="donut-center">${pct}%<small>collected</small></div></div><div class="legend"><div class="legend-row"><i class="legend-dot" style="background:#1769aa"></i><span>Paid<br><b>₹${paid.toLocaleString('en-IN')}</b></span></div><div class="legend-row"><i class="legend-dot" style="background:#eaf0f6"></i><span>Pending<br><b>₹${pending.toLocaleString('en-IN')}</b></span></div></div></div>`:'<div class="empty-chart">Payment chart will appear when invoices are added.</div>'})()}
+</div></div>
 <div class="two"><div class="pn"><h2>Due today</h2>${tl(due)}</div><div class="pn"><h2>Overdue</h2>${tl(over)}</div>
 <div class="pn"><h2>Calls to make</h2>${fu.length?fu.map(x=>`<div class="it"><div>${esc(x.client||'Unknown client')}<small>${esc(x.notes||'').slice(0,70)} · ${fmt(x.followup)}</small></div><button class="btn s" data-fdone="${x.id}">Mark done</button></div>`).join(''):'<div class="emp">No follow-ups pending.</div>'}</div>
 <div class="pn"><h2>WhatsApp follow-ups</h2>${ofu.length?ofu.map(x=>`<div class="it"><div>${esc(x.name||'No name')}<small>${esc(x.business||'')} · ${fmt(x.followup)}</small></div><button class="btn s" data-edit-outreach="${x.id}">Open</button></div>`).join(''):'<div class="emp">No WhatsApp follow-ups due.</div>'}</div>

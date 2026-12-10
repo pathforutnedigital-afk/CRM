@@ -514,31 +514,40 @@ function importOutreachExcel(file){
 if(typeof XLSX==='undefined'){flash('Excel reader could not load. Check your internet connection and refresh.',1);return}
 const fr=new FileReader();
 fr.onload=()=>{try{
-const wb=XLSX.read(fr.result,{type:'array'});
+const wb=XLSX.read(fr.result,{type:'array',cellDates:true});
 const sheet=wb.Sheets[wb.SheetNames[0]];
 const rows=XLSX.utils.sheet_to_json(sheet,{defval:'',raw:false});
 if(!rows.length){flash('The Excel file has no lead rows.',1);return}
-const pick=(o,keys)=>{for(const h in o){const n=h.toLowerCase().replace(/[^a-z]/g,'');if(keys.includes(n))return String(o[h]).trim()}return ''};
+const norm=h=>String(h||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+const pick=(o,keys)=>{for(const h in o){const n=norm(h);if(keys.includes(n))return String(o[h]??'').trim()}return ''};
+const pickPhone=o=>{
+ let v=pick(o,['phone','phonenumber','phoneno','mobile','mobilenumber','mobileno','whatsapp','whatsappnumber','whatsappno','contact','contactnumber','contactno','telephone','tel','primaryphone','primarymobile']);
+ if(!v){for(const h in o){const n=norm(h);if(/(phone|mobile|whatsapp|contact|telephone|tel)/.test(n)){v=String(o[h]??'').trim();if(v)break}}}
+ // Excel sometimes displays long numeric phone values in scientific notation.
+ if(/[eE][+\-]?\d+/.test(v)){const num=Number(v);if(Number.isFinite(num))v=num.toFixed(0)}
+ return v.replace(/\.0$/,'').trim();
+};
 const statuses=['Not contacted','Message prepared','Contacted','Replied','Interested','Follow-up','Converted','Not interested','Opted out'];
 const sources=['Manual research','Referral','Website','Instagram profile','Business directory','Other'];
 const normal=(list,v,fallback)=>list.find(x=>x.toLowerCase()===String(v||'').toLowerCase())||fallback;
-const phoneKey=v=>String(v||'').replace(/\D/g,'').slice(-10);
+const phoneKey=v=>{let z=String(v||'').trim();if(/[eE][+\-]?\d+/.test(z)){const n=Number(z);if(Number.isFinite(n))z=n.toFixed(0)}return z.replace(/\D/g,'').slice(-10)};
 const existing=new Set(S.outreach.map(x=>phoneKey(x.phone)).filter(Boolean));
-let added=0,skipped=0,invalid=0;
+let added=0,skipped=0,invalid=0,duplicates=0;
 rows.forEach(o=>{
-const name=pick(o,['name','contactname','fullname']);
-const phone=pick(o,['phone','mobile','mobilenumber','whatsapp','whatsappnumber','contactnumber']);
+const name=pick(o,['name','contactname','fullname','personname']);
+const phone=pickPhone(o);
 const key=phoneKey(phone);
-if(!phone||key.length<10||existing.has(key)){skipped++;if(!phone||key.length<10)invalid++;return}
+if(!phone||key.length!==10){skipped++;invalid++;return}
+if(existing.has(key)){skipped++;duplicates++;return}
 existing.add(key);
-S.outreach.unshift({id:uid(),name,business:pick(o,['business','businessname','company','companyname']),phone,source:normal(sources,pick(o,['source','leadsource']), 'Other'),status:normal(statuses,pick(o,['status','stage']), 'Not contacted'),owner:pick(o,['assignedto','owner','assigned','member']),followup:toDate(pick(o,['followupdate','nextfollowup','followup','nextactiondate'])),conversation:pick(o,['conversationhistory','conversation','history']),notes:pick(o,['internalnotes','notes','remark','remarks'])});
+S.outreach.unshift({id:uid(),name,business:pick(o,['business','businessname','company','companyname','organisation','organization']),phone,source:normal(sources,pick(o,['source','leadsource']), 'Other'),status:normal(statuses,pick(o,['status','stage']), 'Not contacted'),owner:pick(o,['assignedto','owner','assigned','member']),followup:toDate(pick(o,['followupdate','nextfollowup','followup','nextactiondate'])),conversation:pick(o,['conversationhistory','conversation','history']),notes:pick(o,['internalnotes','notes','remark','remarks'])});
 added++;
 });
-save();render();flash(added+' WhatsApp prospects added'+(skipped?', '+skipped+' skipped (missing name/valid phone or duplicate number)':''));
-}catch(e){flash('Could not read this file. Download and use the WhatsApp Outreach template.',1)}};
+save();render();
+flash(added+' WhatsApp prospects added'+(skipped?'; '+invalid+' invalid/missing phone, '+duplicates+' duplicate numbers skipped. Contact names are optional. Check that your phone column header is Phone, Mobile, WhatsApp, or Contact Number.':''),skipped>0&&added===0);
+}catch(e){flash('Could not read this file. Please use the WhatsApp Outreach template and keep phone numbers in a Phone or Mobile column.',1)}};
 fr.readAsArrayBuffer(file);
 }
-
 function importLeads(file){
 if(typeof XLSX==='undefined'){flash('Excel reader could not load. Check your internet connection and refresh.',1);return}
 const fr=new FileReader();

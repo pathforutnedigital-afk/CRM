@@ -181,6 +181,17 @@ input,select,textarea{border-radius:10px;border-color:#dce5ef;padding:10px 12px;
 @media(max-width:850px){.landing-hero{grid-template-columns:1fr;padding-top:48px;gap:34px}.landing-preview{max-width:580px;width:100%;margin:auto}.landing-features{grid-template-columns:repeat(2,minmax(0,1fr))}.landing-benefit-grid{grid-template-columns:1fr}}
 @media(max-width:560px){.landing-nav{height:66px;padding:0 16px}.landing-navlinks a{display:none}.landing-logo{font-size:19px}.landing-hero{padding:42px 18px 52px}.landing-hero h1{font-size:42px}.landing-hero p{font-size:14px}.landing-preview{padding:16px;min-height:0;border-radius:20px}.preview-stat{padding:13px}.preview-stat b{font-size:20px}.landing-section{padding:55px 17px}.landing-features{grid-template-columns:1fr}.landing-cta{margin:0 16px;padding:32px 20px}.login-card{padding:25px 20px}}
 
+
+/* WhatsApp composer modal */
+.wa-compose{width:min(760px,calc(100vw - 28px));max-height:90vh;overflow:auto;background:#fff;border:1px solid #dbe5f1;border-radius:20px;padding:26px;box-shadow:0 24px 80px rgba(7,25,49,.28)}
+.wa-compose h2{margin:0 0 6px;color:#15385f;font-size:22px}.wa-compose .hint{color:#687d95;font-size:13px;margin:0 0 18px;line-height:1.5}
+.wa-compose label{display:block;font-weight:700;color:#274664;font-size:13px;margin:13px 0 6px}
+.wa-compose select,.wa-compose textarea{width:100%;border:1px solid #cbd8e7;border-radius:11px;padding:12px 13px;font:inherit;color:#183653;background:#fff;outline:none}
+.wa-compose textarea{min-height:230px;resize:vertical;line-height:1.6;font-size:14px}.wa-compose select:focus,.wa-compose textarea:focus{border-color:#2878b8;box-shadow:0 0 0 3px rgba(40,120,184,.13)}
+.wa-compose .wa-meta{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:#71849a;font-size:12px;margin-top:7px}
+.wa-compose .ac{display:flex;justify-content:flex-end;gap:9px;margin-top:18px;flex-wrap:wrap}
+@media(max-width:600px){.wa-compose{padding:18px;width:calc(100vw - 20px)}.wa-compose textarea{min-height:210px}}
+
 </style>
 </head>
 <body>
@@ -328,49 +339,24 @@ const m=M[k],q=term.toLowerCase();
 const mk=(m.f.find(f=>f[2]==='member')||[])[0];const dueFilter=document.getElementById('due-filter')?.value||'';const r=S[k].filter(x=>(!q||JSON.stringify(x).toLowerCase().includes(q))&&(!mem||!mk||x[mk]===mem)&&(k!=='tasks'||!tab||kindOf(x)===tab)&&(k!=='clients'||!dueFilter||(dueFilter==='due'?Math.max(0,Number(x.budget||0)-Number(x.advance||0))>0:Math.max(0,Number(x.budget||0)-Number(x.advance||0))===0)));
 if(!r.length)return`<tr><td colspan="${vf(m).length+1}" class="emp">${S[k].length?'No matches. Try a different search.':'Nothing here yet. Click “Add new” to create your first entry.'}</td></tr>`;
 return r.map(x=>`<tr>${vf(m).map(f=>`<td class="${f[2]==='area'?'tx':''}">${cell(k,f,x)}</td>`).join('')}<td style="white-space:nowrap">${k==='leads'?(x.moved?'<span class="tg">Client ✓</span> ':['Qualified','Paid'].includes(x.stage)?`<button class="btn s p" data-move="${x.id}">Transfer to client</button> `:''):''}${k==='leads'?`<button class="btn s" data-lcall="${x.id}">Log call</button> `:''}${k==='outreach'?`<button class="btn s p" data-outreach-wa="${x.id}">Prepare WhatsApp</button> `:''}${k==='clients'?`<button class="btn s" data-calllog="${x.id}">Log call</button> <button class="btn s" data-interaction="${x.id}">Interaction</button> <button class="btn s" data-receipt="${x.id}">Payment receipt</button> <button class="btn s" data-cinv="${x.id}">Invoice</button> `:''}${k==='invoices'?`<button class="btn s" data-ipdf="${x.id}">PDF</button> <button class="btn s" data-iwa="${x.id}">WhatsApp</button> `:''}<button class="btn s" data-edit="${x.id}">Edit</button> <button class="btn s d" data-del="${x.id}">Delete</button></td></tr>`).join('')}
-function openOutreachWhatsApp(id){
-const p=S.outreach.find(x=>x.id===id);if(!p)return;
-if(['Opted out','Not interested'].includes(p.status)){flash('Do not message this contact. Their status blocks outreach.',1);return}
-const digits=String(p.phone||'').replace(/\D/g,'').replace(/^0+/,'');if(!digits){flash('Add a WhatsApp number first.',1);return}
-const phone=digits.length===10?'91'+digits:digits;
-let defaultMessage='Hi '+(p.name||'there')+', I came across '+(p.business||'your business')+' and wanted to introduce our services. Would you be open to a quick conversation?';
-const availableTemplates=S.templates.filter(x=>outreachTemplateFilter==='All'||String(x.category||'')===outreachTemplateFilter);
-if(availableTemplates.length){const menu=availableTemplates.map((x,i)=>(i+1)+'. '+x.name+' ('+x.category+')').join('\n');const pick=prompt('Choose a saved '+(outreachTemplateFilter==='All'?'message':outreachTemplateFilter)+' template number, or leave blank for the default message:\n'+menu,'');if(pick===null)return;const chosen=availableTemplates[Number(pick)-1];if(pick.trim()&&chosen)defaultMessage=chosen.body.replaceAll('{name}',p.name||'').replaceAll('{business}',p.business||'your business');}
-const message=prompt('Review and personalise this WhatsApp message before opening WhatsApp:', defaultMessage);
-if(message===null)return;if(!message.trim()){flash('Enter a message first.',1);return}
-window.open('https://wa.me/'+phone+'?text='+encodeURIComponent(message.trim()),'_blank','noopener,noreferrer');
-flash('WhatsApp opened. Press Send there, then record the sent message and any reply in Conversation history.');
+function openWhatsAppComposer(kind,id){
+const p=(kind==='lead'?S.leads:S.outreach).find(x=>x.id===id);if(!p)return;
+if(kind==='outreach'&&['Opted out','Not interested'].includes(p.status)){flash('Do not message this contact. Their status blocks outreach.',1);return}
+const raw=String(p.phone||'').replace(/\D/g,'').replace(/^0+/,'');if(!raw){flash('Add a WhatsApp number first.',1);return}
+const phone=raw.length===10?'91'+raw:raw;
+const category=kind==='lead'?'First contact':(outreachTemplateFilter==='All'?'First contact':outreachTemplateFilter);
+const list=S.templates.filter(x=>String(x.category||'').toLowerCase()===category.toLowerCase()&&String(x.body||'').trim());
+const base='Hi '+(p.name||'there')+', '+(kind==='lead'?'thank you for your enquiry. Please let us know a convenient time to discuss how we can help.':'I came across '+(p.business||'your business')+' and wanted to introduce our services. Would you be open to a quick conversation?');
+const templates=S.templates.filter(x=>String(x.body||'').trim());
+const options=templates.map(x=>`<option value="${esc(x.id)}"${list.length===1&&list[0].id===x.id?' selected':''}>${esc(x.name||'Untitled template')} · ${esc(x.category||'Other')}</option>`).join('');
+const initial=(list[0]?.body||base).replaceAll('{name}',p.name||'').replaceAll('{business}',p.business||'your business');
+const modal=document.getElementById('modal');
+modal.innerHTML=`<div class="ov" data-wa-overlay="1"><section class="wa-compose" role="dialog" aria-modal="true" aria-label="Compose WhatsApp message"><div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start"><div><h2>Compose WhatsApp message</h2><p class="hint">To: <b>${esc(p.name||'Unnamed contact')}</b>${p.business?' · '+esc(p.business):''} · +${esc(phone)}<br>Choose a saved template or write a personal message for this contact.</p></div><button class="btn s" type="button" data-close="1">✕</button></div><label for="wa-template-select">Message template</label><select id="wa-template-select"><option value="">Write a custom message / use default</option>${options}</select><div class="wa-meta"><span>${templates.length} saved template(s) available</span><span>Placeholders: {name}, {business}</span></div><label for="wa-message-text">Your message</label><textarea id="wa-message-text" placeholder="Type a personal WhatsApp message...">${esc(initial)}</textarea><div class="wa-meta"><span>You can edit this message for this person without changing your saved template.</span><span id="wa-char-count">${initial.length} characters</span></div><div class="ac"><button class="btn" type="button" data-close="1">Cancel</button><button class="btn p" type="button" data-wa-send="${esc(id)}" data-wa-kind="${kind}" data-wa-phone="${phone}">Open WhatsApp</button></div></section></div>`;
+const ta=document.getElementById('wa-message-text');ta?.focus();ta?.setSelectionRange(ta.value.length,ta.value.length);
 }
-function openLeadWhatsApp(id){
-const lead=S.leads.find(x=>x.id===id);if(!lead)return;
-const digits=String(lead.phone||'').replace(/\D/g,'').replace(/^0+/,'');
-if(!digits){flash('This lead does not have a phone number.',1);return}
-const phone=digits.length===10?'91'+digits:digits;
-const firstContactTemplates=S.templates.filter(x=>String(x.category||'').toLowerCase()==='first contact'&&String(x.body||'').trim());
-let defaultMessage='Hi '+(lead.name||'there')+', thank you for your enquiry. Please let us know a convenient time to discuss how we can help your business.';
-let templateLabel='default message';
-if(firstContactTemplates.length===1){
-  const chosen=firstContactTemplates[0];
-  defaultMessage=chosen.body.replaceAll('{name}',lead.name||'there').replaceAll('{business}',lead.business||lead.name||'your business');
-  templateLabel=chosen.name||'First contact template';
-}else if(firstContactTemplates.length>1){
-  const menu=firstContactTemplates.map((x,i)=>(i+1)+'. '+x.name).join('\n');
-  const pick=prompt('Choose your First contact template number:\n'+menu,'1');
-  if(pick===null)return;
-  const chosen=firstContactTemplates[Number(pick)-1];
-  if(!chosen){flash('Invalid template selection.',1);return}
-  defaultMessage=chosen.body.replaceAll('{name}',lead.name||'there').replaceAll('{business}',lead.business||lead.name||'your business');
-  templateLabel=chosen.name||'First contact template';
-}else if(S.templates.length){
-  flash('No template in the “First contact” category. Create one in Message Templates; using the default message for now.',1);
-}
-const message=prompt('Review your '+templateLabel+' message before opening WhatsApp:',defaultMessage);
-if(message===null)return;
-if(!message.trim()){flash('Please enter a message before opening WhatsApp.',1);return}
-const url='https://wa.me/'+phone+'?text='+encodeURIComponent(message.trim());
-window.open(url,'_blank','noopener,noreferrer');
-flash('WhatsApp opened with your First contact message. Press Send in WhatsApp.');
-}
+function openOutreachWhatsApp(id){openWhatsAppComposer('outreach',id)}
+function openLeadWhatsApp(id){openWhatsAppComposer('lead',id)}
+
 function list(k){
 const m=M[k];
 return`<h1>${m.t}</h1><p class="sub">${m.d}</p>${k==='outreach'?`<div class="pn" style="margin-bottom:12px"><b>Manual WhatsApp workflow</b><p class="sub" style="margin:5px 0 0">Add a prospect, prepare a personalised message, press Send in WhatsApp, then edit Conversation history to record the message and their reply. This version does not automatically read incoming WhatsApp messages or send in the background.</p></div>${(()=>{const t=today(),due=S.outreach.filter(x=>x.followup&&x.followup<=t&&!['Converted','Not interested','Opted out'].includes(x.status)).sort((a,b)=>a.followup.localeCompare(b.followup));return `<div class="pn" style="margin-bottom:12px"><b>Follow-up reminders · ${due.length} due</b>${due.length?due.map(x=>`<div class="it"><div>${esc(x.name||'No name')}<small>${esc(x.business||'')} · ${fmt(x.followup)} · ${esc(x.status||'')}</small></div><button class="btn s" data-edit="${x.id}">Update</button></div>`).join(''):'<p class="sub" style="margin:5px 0 0">No outreach follow-ups due today.</p>'}</div>`})()}`:''}<div class="bar"><input id="srch" placeholder="Search ${m.t.toLowerCase()}" value="${esc(term)}" aria-label="Search">${m.f.some(f=>f[2]==='member')?`<select id="memf" style="max-width:200px" aria-label="Filter by team member"><option value="">All team members</option>${S.team.map(t=>`<option${t.name===mem?' selected':''}>${esc(t.name)}</option>`).join('')}</select>`:''}<button class="btn p" data-add="1">Add new</button><button class="btn" data-csv="1">Export to Excel (CSV)</button>${k==='clients'?`<select id="due-filter" style="max-width:190px"><option value="">All payment statuses</option><option value="due">Due payment</option><option value="paid">Fully paid</option></select>`:''}${k==='leads'?`<label class="btn" style="cursor:pointer">Upload Excel<input type="file" id="xl" accept=".xlsx,.xls,.csv" hidden></label><button class="btn" data-tpl="1">Download template</button>`:''}${k==='outreach'?`<select id="outreach-template-filter" style="max-width:190px" aria-label="Choose message template category">${['All','First contact','Follow-up','After reply','Service introduction','Quotation follow-up','Other'].map(v=>`<option value="${esc(v)}"${outreachTemplateFilter===v?' selected':''}>${v==='All'?'All message types':v}</option>`).join('')}</select><label class="btn p" style="cursor:pointer">Bulk add from Excel<input type="file" id="xl-outreach" accept=".xlsx,.xls,.csv" hidden></label><button class="btn" data-outreach-template="1">Download Excel template</button>`:''}</div>${k==='tasks'?`<div class="bar">${[['','All tasks'],['Team task','Team tasks'],['Client task','Client tasks']].map(t=>`<button class="btn s${tab===t[0]?' p':''}" data-tab="${t[0]}">${t[1]} (${S.tasks.filter(x=>!t[0]||kindOf(x)===t[0]).length})</button>`).join('')}</div>`:''}<div class="tw"><table><thead><tr>${vf(m).map(f=>`<th>${f[1]}</th>`).join('')}<th></th></tr></thead><tbody id="tb">${rows(k)}</tbody></table></div>`}
@@ -416,10 +402,13 @@ return{services:current,added:added.length};
 }
 function accountData(){
 const a=S.accounts[0]||{};
-return Object.assign({brandName:BRAND,phone:'',email:'',address:'',instagram:'',website:'',gstin:'',logo:LOGO,services:defaultServices(),terms:['100% Payment: All accessories and final deliverables will be provided only after receiving the full payment.','Photo Selection: Photo selection must be completed within 15–20 days after receiving the soft copy.','70% payment must be completed before the wedding/event. If the payment is not received, the team will not attend the event.','Data Retention: If the photo selection is not completed within 6 months of receiving the soft copy, the complete data may be permanently deleted and cannot be recovered.'],paymentTerms:[[25,'At the time of booking confirmation.'],[50,'Before the wedding/event date.'],[25,'After the photos are delivered to the client for selection.']]},a);
+const out=Object.assign({brandName:BRAND,phone:'',email:'',address:'',instagram:'',website:'',gstin:'',logo:LOGO,services:defaultServices(),terms:['100% Payment: All accessories and final deliverables will be provided only after receiving the full payment.','Photo Selection: Photo selection must be completed within 15–20 days after receiving the soft copy.','70% payment must be completed before the wedding/event. If the payment is not received, the team will not attend the event.','Data Retention: If the photo selection is not completed within 6 months of receiving the soft copy, the complete data may be permanently deleted and cannot be recovered.'],paymentTerms:[[25,'At the time of booking confirmation.'],[50,'Before the wedding/event date.'],[25,'After the photos are delivered to the client for selection.']]},a);
+if(!out.logo)out.logo=LOGO;
+if(!Array.isArray(out.terms)||!out.terms.length)out.terms=['100% Payment: All accessories and final deliverables will be provided only after receiving the full payment.','Photo Selection: Photo selection must be completed within 15–20 days after receiving the soft copy.','70% payment must be completed before the wedding/event. If the payment is not received, the team will not attend the event.','Data Retention: If the photo selection is not completed within 6 months of receiving the soft copy, the complete data may be permanently deleted and cannot be recovered.'];
+return out;
 }
 function accountUI(){
-const a=accountData();accountLogoDraft=a.logo||(!S.accounts.length?LOGO:'');
+const a=accountData();accountLogoDraft=a.logo||LOGO;
 const preview=accountLogoDraft?`<img src="${accountLogoDraft}" alt="Business logo" style="max-width:190px;max-height:90px;object-fit:contain;background:#f4f4f4;border:1px solid var(--line);border-radius:8px;padding:8px">`:'<div class="emp">No logo uploaded</div>';
 const field=(label,key,type='text',placeholder='')=>`<div><label>${label}</label><input data-account="${key}" type="${type}" value="${esc(a[key]||'')}" placeholder="${placeholder}"></div>`;
 return `<h1>Account</h1><p class="sub">Manage the business identity used automatically on quotations and invoices. These details belong to your studio account and appear on all new PDFs.</p>
@@ -431,7 +420,7 @@ return `<h1>Account</h1><p class="sub">Manage the business identity used automat
 }
 function saveAccount(){
 const old=accountData(),v=k=>document.querySelector(`[data-account="${k}"]`)?.value?.trim()||'';
-const parseLines=x=>String(x||'').split('\n').map(t=>t.trim()).filter(Boolean);const pay=parseLines(v('paymentTerms')).map(line=>{const z=line.split('|');return [Math.max(0,Number(z[0].trim())||0),(z.slice(1).join('|').trim()||'Payment due')]}).filter(x=>x[0]>0);const next={brandName:v('brandName')||BRAND,phone:v('phone'),email:v('email'),website:v('website'),instagram:v('instagram'),gstin:v('gstin'),address:v('address'),logo:accountLogoDraft||old.logo||(!S.accounts.length?LOGO:''),terms:parseLines(v('terms')),paymentTerms:pay,services:old.services||defaultServices()};
+const parseLines=x=>String(x||'').split('\n').map(t=>t.trim()).filter(Boolean);const pay=parseLines(v('paymentTerms')).map(line=>{const z=line.split('|');return [Math.max(0,Number(z[0].trim())||0),(z.slice(1).join('|').trim()||'Payment due')]}).filter(x=>x[0]>0);const next={brandName:v('brandName')||BRAND,phone:v('phone'),email:v('email'),website:v('website'),instagram:v('instagram'),gstin:v('gstin'),address:v('address'),logo:accountLogoDraft||old.logo||LOGO,terms:parseLines(v('terms')).length?parseLines(v('terms')):old.terms,paymentTerms:pay,services:old.services||defaultServices()};
 if(S.accounts.length)S.accounts[0]=Object.assign({},S.accounts[0],next,{id:S.accounts[0].id});
 else S.accounts.unshift(Object.assign({id:uid()},next));
 save();flash('Account details saved');render();
@@ -504,6 +493,7 @@ else if(d.fdone){S.calls.find(x=>x.id===d.fdone).fdone=1;save();render()}
 else if(d.ipdf)ipdf(d.ipdf);else if(d.iwa)iwa(d.iwa);else if(d.outreachWa)openOutreachWhatsApp(d.outreachWa);else if(d.leadWa)openLeadWhatsApp(d.leadWa);else if(d.receipt)clientPaymentReceipt(d.receipt);else if(d.interaction)addClientInteraction(d.interaction);else if(d.cinv)cinv(d.cinv);else if(d.csv)csv();else if(d.logout)logout();else if(d.lcall){const l=S.leads.find(x=>x.id===d.lcall);view='calls';term='';mem='';tab='';render();form(null,{client:l.name,by:l.owner||''})}else if(d.tpl)tpl();else if(d.tab!==undefined){tab=d.tab;render()}else if(d.calllog){const c=S.clients.find(x=>x.id===d.calllog);view='calls';term='';mem='';tab='';render();form(null,{client:c.name,by:c.owner||''})}
 else if(d.outreachTemplate){dl('\ufeffName (optional),Business,Phone,Source,Status,Assigned to,Follow-up date,Conversation history,Internal notes\n,ABC Studio,919876543210,Instagram profile,Not contacted,,2026-12-20,,Interested in social media services\n','whatsapp-outreach-template.csv','text/csv')}else if(d.reportCsv){const a=S.outreach,headers=['Contact','Business','Phone','Source','Status','Assigned to','Follow-up date','Conversation history'];const q=x=>'"'+String(x==null?'':x).replace(/"/g,'""')+'"';const data=[headers.map(q).join(','),...a.map(x=>[x.name,x.business,x.phone,x.source,x.status,x.owner,x.followup,x.conversation].map(q).join(','))].join('\n');dl('\ufeff'+data,'outreach-performance-'+today()+'.csv','text/csv')}else if(d.backup)dl(JSON.stringify(S),'agency-crm-backup-'+today()+'.json','application/json')});
 document.addEventListener('change',e=>{
+if(e.target.id==='wa-template-select'){const chosen=S.templates.find(x=>x.id===e.target.value);if(chosen){const p=document.querySelector('[data-wa-send]'),kind=p?.dataset.waKind,id=p?.dataset.waSend,contact=(kind==='lead'?S.leads:S.outreach).find(x=>x.id===id)||{};const msg=String(chosen.body||'').replaceAll('{name}',contact.name||'').replaceAll('{business}',contact.business||'your business');const ta=document.getElementById('wa-message-text');if(ta)ta.value=msg;const cc=document.getElementById('wa-char-count');if(cc)cc.textContent=msg.length+' characters';}}
 const t=e.target;if(t.name==='ctype')document.querySelectorAll('#ff .wd').forEach(x=>x.hidden=t.value!=='Wedding');if(t.name==='tfor')document.querySelectorAll('#ff .cd').forEach(x=>x.hidden=t.value!=='Client task');if(t.id==='memf'){mem=t.value;document.getElementById('tb').innerHTML=rows(view);return}if(t.id==='outreach-template-filter'){outreachTemplateFilter=t.value;return}if(t.id==='due-filter'){document.getElementById('tb').innerHTML=rows(view);return}if(t.id==='xl'&&t.files[0]){importLeads(t.files[0]);t.value='';return}if(t.id==='xl-outreach'&&t.files[0]){importOutreachExcel(t.files[0]);t.value='';return}
 if(t.dataset.q){S[view].find(x=>x.id===t.dataset.q)[M[view].q]=t.value;save();render()}
 if(t.id==='rst'&&t.files[0]){const r=new FileReader();r.onload=()=>{try{Object.assign(S,JSON.parse(r.result));save();render()}catch(x){}};r.readAsText(t.files[0])}});
@@ -873,11 +863,12 @@ const c=S.clients.find(x=>x.name===t.value);if(!c)return;
 const set=(n,v)=>{const i=document.querySelector('#ff [name="'+n+'"]');if(i&&!i.value&&v!=null&&v!=='')i.value=v};
 set('phone',c.phone);set('event',c.wpackage||c.service);set('advance',c.advance);set('items',c.items||'');
 set('amount',Math.round(parseItems(c.items).reduce((a,x)=>a+x.amt,0))||c.budget)});
-document.addEventListener('input',e=>{const t=e.target;if(view!=='invoices'||t.name!=='items')return;
+document.addEventListener('input',e=>{if(e.target.id==='wa-message-text'){const cc=document.getElementById('wa-char-count');if(cc)cc.textContent=e.target.value.length+' characters';return}const t=e.target;if(view!=='invoices'||t.name!=='items')return;
 const s=Math.round(parseItems(t.value).reduce((a,x)=>a+x.amt,0)),a=document.querySelector('#ff [name="amount"]');if(a&&s>0)a.value=s});
 
 document.addEventListener('click',e=>{
 const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+if(d.waSend){const msg=document.getElementById('wa-message-text')?.value.trim();if(!msg){flash('Write a message before opening WhatsApp.',1);return}window.open('https://wa.me/'+d.waPhone+'?text='+encodeURIComponent(msg),'_blank','noopener,noreferrer');document.getElementById('modal').innerHTML='';flash('WhatsApp opened. Review the message and press Send there.');return}
 if(d.newWorkspace){flash('Only the platform administrator can register a new studio.',1);return}
 if(d.accountSave){saveAccount();return}
 if(d.serviceLoadDefaults){const a=accountData();const result=mergeStandardServices(a.services);a.services=result.services;persistServices(a);flash(result.added?result.added+' standard services added. Existing prices were preserved.':'All standard photography services are already available.');return}

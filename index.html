@@ -227,20 +227,12 @@ workspaceList=rows.map(x=>({id:x.workspace_id,name:x.workspaces?.name||'Your stu
 workspaceId=workspaceList[0].id;workspaceRole=workspaceList[0].role;
 try{localStorage.setItem('crm_workspace',workspaceId)}catch(e){}
 }
-async function switchWorkspace(id){
-const w=workspaceList.find(x=>x.id===id);if(!w)return;
-workspaceId=w.id;workspaceRole=w.role;try{localStorage.setItem('crm_workspace',workspaceId)}catch(e){}
-view='dashboard';term='';mem='';tab='';await load();render();flash('Switched to '+w.name)}
-async function createWorkspace(){
-const name=prompt('Enter the new business / brand name:');if(!name||!name.trim())return;
-try{const id=await rpc('create_workspace',{p_name:name.trim()});await initWorkspace();if(typeof id==='string'&&workspaceList.some(x=>x.id===id))workspaceId=id;else{const match=workspaceList.find(x=>x.name===name.trim());if(match)workspaceId=match.id}
-const w=workspaceList.find(x=>x.id===workspaceId);workspaceRole=w?.role||'owner';try{localStorage.setItem('crm_workspace',workspaceId)}catch(e){}
-await load();if(!S.accounts.length){S.accounts.unshift({id:uid(),brandName:name.trim(),phone:'',email:'',address:'',instagram:'',website:'',gstin:'',logo:''});await save()}render();flash('Business workspace created')
-}catch(e){flash(e.message||'Could not create workspace.',1)}}
-document.addEventListener('change',e=>{if(e.target.id==='workspace-switch'&&e.target.value!==workspaceId)switchWorkspace(e.target.value)});
+// Separate-owner model: one authenticated user belongs to exactly one studio.
+// New studio creation is performed by the platform administrator in Supabase.
 function workspaceControl(){
-if(!workspaceList.length)return'';
-return `<div style="padding:8px 10px 12px;border-bottom:1px solid var(--line);margin-bottom:8px"><small style="display:block;color:var(--mut);margin-bottom:4px">BUSINESS WORKSPACE</small><select id="workspace-switch" aria-label="Switch business workspace" style="font-size:13px">${workspaceList.map(w=>`<option value="${w.id}"${w.id===workspaceId?' selected':''}>${esc(w.name)}</option>`).join('')}</select><button class="btn s" data-new-workspace="1" style="margin-top:6px;width:100%">+ Add business</button></div>`}
+  if(!workspaceList.length)return '';
+  return `<div style="padding:8px 10px 12px;border-bottom:1px solid var(--line);margin-bottom:8px"><small style="display:block;color:var(--mut);margin-bottom:4px">YOUR STUDIO</small><strong style="font-size:13px;overflow-wrap:anywhere">${esc(workspaceList[0].name)}</strong></div>`;
+}
 async function load(){
 const r=await F('/rest/v1/records?select=id,kind,data&workspace_id=eq.'+encodeURIComponent(workspaceId)+'&order=created_at.desc&limit=5000');
 if(r.status===401||r.status===403){let t='';try{t=(await r.json()).message||''}catch(e){}login('Database refused access ('+r.status+'). '+t);return false}
@@ -333,7 +325,19 @@ function rows(k){
 const m=M[k],q=term.toLowerCase();
 const mk=(m.f.find(f=>f[2]==='member')||[])[0];const dueFilter=document.getElementById('due-filter')?.value||'';const r=S[k].filter(x=>(!q||JSON.stringify(x).toLowerCase().includes(q))&&(!mem||!mk||x[mk]===mem)&&(k!=='tasks'||!tab||kindOf(x)===tab)&&(k!=='clients'||!dueFilter||(dueFilter==='due'?Math.max(0,Number(x.budget||0)-Number(x.advance||0))>0:Math.max(0,Number(x.budget||0)-Number(x.advance||0))===0)));
 if(!r.length)return`<tr><td colspan="${vf(m).length+1}" class="emp">${S[k].length?'No matches. Try a different search.':'Nothing here yet. Click “Add new” to create your first entry.'}</td></tr>`;
-return r.map(x=>`<tr>${vf(m).map(f=>`<td class="${f[2]==='area'?'tx':''}">${cell(k,f,x)}</td>`).join('')}<td style="white-space:nowrap">${k==='leads'?(x.moved?'<span class="tg">Client ✓</span> ':['Qualified','Paid'].includes(x.stage)?`<button class="btn s p" data-move="${x.id}">Transfer to client</button> `:''):''}${k==='leads'?`<button class="btn s" data-lcall="${x.id}">Log call</button> `:''}${k==='clients'?`<button class="btn s" data-calllog="${x.id}">Log call</button> <button class="btn s" data-interaction="${x.id}">Interaction</button> <button class="btn s" data-receipt="${x.id}">Payment receipt</button> <button class="btn s" data-cinv="${x.id}">Invoice</button> `:''}${k==='invoices'?`<button class="btn s" data-ipdf="${x.id}">PDF</button> <button class="btn s" data-iwa="${x.id}">WhatsApp</button> `:''}<button class="btn s" data-edit="${x.id}">Edit</button> <button class="btn s d" data-del="${x.id}">Delete</button></td></tr>`).join('')}
+return r.map(x=>`<tr>${vf(m).map(f=>`<td class="${f[2]==='area'?'tx':''}">${cell(k,f,x)}</td>`).join('')}<td style="white-space:nowrap">${k==='leads'?(x.moved?'<span class="tg">Client ✓</span> ':['Qualified','Paid'].includes(x.stage)?`<button class="btn s p" data-move="${x.id}">Transfer to client</button> `:''):''}${k==='leads'?`<button class="btn s" data-lead-wa="${x.id}">WhatsApp</button> <button class="btn s" data-lcall="${x.id}">Log call</button> `:''}${k==='clients'?`<button class="btn s" data-calllog="${x.id}">Log call</button> <button class="btn s" data-interaction="${x.id}">Interaction</button> <button class="btn s" data-receipt="${x.id}">Payment receipt</button> <button class="btn s" data-cinv="${x.id}">Invoice</button> `:''}${k==='invoices'?`<button class="btn s" data-ipdf="${x.id}">PDF</button> <button class="btn s" data-iwa="${x.id}">WhatsApp</button> `:''}<button class="btn s" data-edit="${x.id}">Edit</button> <button class="btn s d" data-del="${x.id}">Delete</button></td></tr>`).join('')}
+function openLeadWhatsApp(id){
+const lead=S.leads.find(x=>x.id===id);if(!lead)return;
+const digits=String(lead.phone||'').replace(/\D/g,'').replace(/^0+/,'');
+if(!digits){flash('This lead does not have a phone number.',1);return}
+const phone=digits.length===10?'91'+digits:digits;
+const defaultMessage='Hi '+(lead.name||'there')+', thank you for your enquiry. We are happy to help you with your photography requirements. Please let us know a convenient time to discuss the details.';
+const message=prompt('Edit the WhatsApp message before sending:',defaultMessage);
+if(message===null)return;
+if(!message.trim()){flash('Please enter a message before opening WhatsApp.',1);return}
+const url='https://wa.me/'+phone+'?text='+encodeURIComponent(message.trim());
+window.open(url,'_blank','noopener,noreferrer');
+}
 function list(k){
 const m=M[k];
 return`<h1>${m.t}</h1><p class="sub">${m.d}</p><div class="bar"><input id="srch" placeholder="Search ${m.t.toLowerCase()}" value="${esc(term)}" aria-label="Search">${m.f.some(f=>f[2]==='member')?`<select id="memf" style="max-width:200px" aria-label="Filter by team member"><option value="">All team members</option>${S.team.map(t=>`<option${t.name===mem?' selected':''}>${esc(t.name)}</option>`).join('')}</select>`:''}<button class="btn p" data-add="1">Add new</button><button class="btn" data-csv="1">Export to Excel (CSV)</button>${k==='clients'?`<select id="due-filter" style="max-width:190px"><option value="">All payment statuses</option><option value="due">Due payment</option><option value="paid">Fully paid</option></select>`:''}${k==='leads'?`<label class="btn" style="cursor:pointer">Upload Excel<input type="file" id="xl" accept=".xlsx,.xls,.csv" hidden></label><button class="btn" data-tpl="1">Download template</button>`:''}</div>${k==='tasks'?`<div class="bar">${[['','All tasks'],['Team task','Team tasks'],['Client task','Client tasks']].map(t=>`<button class="btn s${tab===t[0]?' p':''}" data-tab="${t[0]}">${t[1]} (${S.tasks.filter(x=>!t[0]||kindOf(x)===t[0]).length})</button>`).join('')}</div>`:''}<div class="tw"><table><thead><tr>${vf(m).map(f=>`<th>${f[1]}</th>`).join('')}<th></th></tr></thead><tbody id="tb">${rows(k)}</tbody></table></div>`}
@@ -359,6 +363,16 @@ return`<div class="dash-head"><div><h1>Good ${new Date().getHours()<12?'morning'
 /* ===== ACCOUNT / BRAND PROFILE ===== */
 let accountLogoDraft='';
 function defaultServices(){return [{category:'Engagement',name:'Traditional photography',price:6000},{category:'Engagement',name:'Traditional videography',price:5000},{category:'Engagement',name:'Candid photography',price:10000},{category:'Haldi',name:'Traditional photography',price:3500},{category:'Haldi',name:'Traditional videography',price:3500},{category:'Wedding',name:'Traditional photography',price:6000},{category:'Wedding',name:'Traditional videography',price:10000},{category:'Wedding',name:'Cinematic video',price:15000},{category:'Wedding',name:'Candid photography',price:10000},{category:'Wedding',name:'Drone coverage',price:10000},{category:'Albums & storage',name:'Album 25 pages',price:5000},{category:'Albums & storage',name:'Album 30 pages',price:6000},{category:'Albums & storage',name:'Album 35 pages',price:7000},{category:'Albums & storage',name:'Album 40 pages',price:8000},{category:'Albums & storage',name:'Pendrive 32 GB',price:600},{category:'Albums & storage',name:'Pendrive 64 GB',price:800},{category:'Deliverables',name:'Reel',price:1000},{category:'Deliverables',name:'Photo frame',price:1000}]};
+function mergeStandardServices(existing){
+const current=Array.isArray(existing)?existing.slice():[];
+const seen=new Set(current.map(x=>(String(x.category||'').trim().toLowerCase()+'|'+String(x.name||'').trim().toLowerCase())));
+const added=[];
+defaultServices().forEach(service=>{
+const key=String(service.category).trim().toLowerCase()+'|'+String(service.name).trim().toLowerCase();
+if(!seen.has(key)){current.push(Object.assign({},service));seen.add(key);added.push(service)}
+});
+return{services:current,added:added.length};
+}
 function accountData(){
 const a=S.accounts[0]||{};
 return Object.assign({brandName:BRAND,phone:'',email:'',address:'',instagram:'',website:'',gstin:'',logo:LOGO,services:defaultServices(),terms:['100% Payment: All accessories and final deliverables will be provided only after receiving the full payment.','Photo Selection: Photo selection must be completed within 15–20 days after receiving the soft copy.','70% payment must be completed before the wedding/event. If the payment is not received, the team will not attend the event.','Data Retention: If the photo selection is not completed within 6 months of receiving the soft copy, the complete data may be permanently deleted and cannot be recovered.'],paymentTerms:[[25,'At the time of booking confirmation.'],[50,'Before the wedding/event date.'],[25,'After the photos are delivered to the client for selection.']]},a);
@@ -371,7 +385,7 @@ return `<h1>Account</h1><p class="sub">Manage the business identity used automat
 <div class="two"><section class="pn"><h2>Business logo</h2><div id="account-logo-preview" style="min-height:100px;display:flex;align-items:center;margin:10px 0">${preview}</div><label class="btn" style="display:inline-block;cursor:pointer">Upload logo<input id="account-logo-file" type="file" accept="image/png,image/jpeg,image/webp" hidden></label><button class="btn s" data-account-logo-reset="1" type="button">Use original logo</button><small style="display:block;color:var(--mut);margin-top:8px">PNG, JPG or WebP. This logo will appear on generated PDFs.</small></section>
 <section class="pn"><h2>Business information</h2><div class="grid" style="margin:0">${field('Business / brand name','brandName')}${field('Phone number','phone','tel')}${field('Email address','email','email')}${field('Website','website','url')}${field('Instagram','instagram')}${field('GSTIN','gstin')}</div><label>Business address</label><textarea data-account="address" rows="3" placeholder="Full business address">${esc(a.address||'')}</textarea><label>Quotation & invoice terms and conditions (one item per line)</label><textarea data-account="terms" rows="6" placeholder="Enter each term on a new line">${esc((a.terms||[]).join('\n'))}</textarea><label>Payment schedule (one per line: percentage | description)</label><textarea data-account="paymentTerms" rows="4" placeholder="25 | At booking confirmation">${esc((a.paymentTerms||[]).map(x=>x[0]+' | '+x[1]).join('\n'))}</textarea><div class="ac"><button class="btn p" data-account-save="1">Save account details</button></div></section></div>
 
-<div class="pn" style="margin-top:14px"><h2>Services &amp; Price List</h2><p class="sub">Set your studio's own prices. These prices are used when building new quotations. Add, edit or remove services at any time.</p><div class="grid" style="grid-template-columns:1fr 1fr 1fr;align-items:end"><div><label>Service category</label><select id="svc-category"><option>Engagement</option><option>Haldi</option><option>Mehendi</option><option>Wedding</option><option>Pre-wedding</option><option>Albums & storage</option><option>Deliverables</option><option>Other</option></select></div><div><label>Service name</label><input id="svc-name" placeholder="e.g. Candid Photography"></div><div><label>Price (₹)</label><input id="svc-price" type="number" min="0" placeholder="Enter your price"></div></div><div class="ac"><button class="btn p" type="button" data-service-add="1">+ Add service</button></div><div id="service-list">${(a.services||defaultServices()).map((x,i)=>`<div class="it"><span><b>${esc(x.name)}</b><small>${esc(x.category)} · ${inr(x.price)}</small></span><span><button class="btn s" data-service-edit="${i}" type="button">Edit</button> <button class="btn s" data-service-delete="${i}" type="button">Delete</button></span></div>`).join('')||'<div class="emp">No services added yet.</div>'}</div><small style="color:var(--mut)">Each studio has its own independent service list and pricing. Existing quotations keep their original saved amounts.</small></div>
+<div class="pn" style="margin-top:14px"><h2>Services &amp; Price List</h2><p class="sub">A standard photography service catalogue is available automatically. Load missing standard services whenever needed, or add your own custom services and categories. These prices are used in new quotations.</p><div class="grid" style="grid-template-columns:1fr 1fr 1fr;align-items:end"><div><label>Service category</label><input id="svc-category" list="svc-category-options" placeholder="e.g. Wedding, Drone, Birthday"><datalist id="svc-category-options">${[...new Set([...(a.services||defaultServices()).map(x=>x.category),...['Engagement','Haldi','Mehendi','Wedding','Pre-wedding','Albums & storage','Deliverables','Other']])].map(x=>`<option value="${esc(x)}"></option>`).join('')}</datalist></div><div><label>Service name</label><input id="svc-name" placeholder="e.g. Candid Photography"></div><div><label>Price (₹)</label><input id="svc-price" type="number" min="0" placeholder="Enter your price"></div></div><div class="ac" style="justify-content:space-between;flex-wrap:wrap"><button class="btn" type="button" data-service-load-defaults="1">＋ Load standard photography services</button><button class="btn p" type="button" data-service-add="1">+ Add my service</button></div><div id="service-list">${(a.services||defaultServices()).map((x,i)=>`<div class="it"><span><b>${esc(x.name)}</b><small>${esc(x.category)} · ${inr(x.price)}</small></span><span><button class="btn s" data-service-edit="${i}" type="button">Edit</button> <button class="btn s" data-service-delete="${i}" type="button">Delete</button></span></div>`).join('')||'<div class="emp">No services added yet.</div>'}</div><small style="color:var(--mut)">Each studio has its own independent service list and prices. Adding standard services will not overwrite your custom prices. Existing quotations keep their original saved amounts.</small></div>
 <div class="pn" style="margin-top:14px"><h2>Used on documents</h2><p class="sub" style="margin-bottom:8px">The saved logo, business name and contact details will be used on new quotation and invoice PDFs. Client details remain separate.</p><div><b>${esc(a.brandName||BRAND)}</b><div style="color:var(--mut);font-size:13px">${esc([a.phone,a.email,a.address,a.instagram,a.website,a.gstin].filter(Boolean).join(' · ')||'Add your business contact details above.')}</div></div></div>`;
 }
 function saveAccount(){
@@ -445,7 +459,7 @@ if(l.stage==='Paid'&&l.value)S.invoices.unshift({id:uid(),no:'Lead payment',clie
 save();render();
 document.getElementById('modal').innerHTML=`<div class="ov"><div class="md"><h2>Moved to Clients</h2><p class="sub">${esc(l.name)} is now a client. Add this client to the Call log?</p><div class="ac"><button class="btn" data-close="1">Not now</button><button class="btn p" data-calllog="${cid}">Add to call log</button></div></div></div>`}
 else if(d.fdone){S.calls.find(x=>x.id===d.fdone).fdone=1;save();render()}
-else if(d.ipdf)ipdf(d.ipdf);else if(d.iwa)iwa(d.iwa);else if(d.receipt)clientPaymentReceipt(d.receipt);else if(d.interaction)addClientInteraction(d.interaction);else if(d.cinv)cinv(d.cinv);else if(d.csv)csv();else if(d.logout)logout();else if(d.lcall){const l=S.leads.find(x=>x.id===d.lcall);view='calls';term='';mem='';tab='';render();form(null,{client:l.name,by:l.owner||''})}else if(d.tpl)tpl();else if(d.tab!==undefined){tab=d.tab;render()}else if(d.calllog){const c=S.clients.find(x=>x.id===d.calllog);view='calls';term='';mem='';tab='';render();form(null,{client:c.name,by:c.owner||''})}
+else if(d.ipdf)ipdf(d.ipdf);else if(d.iwa)iwa(d.iwa);else if(d.leadWa)openLeadWhatsApp(d.leadWa);else if(d.receipt)clientPaymentReceipt(d.receipt);else if(d.interaction)addClientInteraction(d.interaction);else if(d.cinv)cinv(d.cinv);else if(d.csv)csv();else if(d.logout)logout();else if(d.lcall){const l=S.leads.find(x=>x.id===d.lcall);view='calls';term='';mem='';tab='';render();form(null,{client:l.name,by:l.owner||''})}else if(d.tpl)tpl();else if(d.tab!==undefined){tab=d.tab;render()}else if(d.calllog){const c=S.clients.find(x=>x.id===d.calllog);view='calls';term='';mem='';tab='';render();form(null,{client:c.name,by:c.owner||''})}
 else if(d.backup)dl(JSON.stringify(S),'agency-crm-backup-'+today()+'.json','application/json')});
 document.addEventListener('change',e=>{
 const t=e.target;if(t.name==='ctype')document.querySelectorAll('#ff .wd').forEach(x=>x.hidden=t.value!=='Wedding');if(t.name==='tfor')document.querySelectorAll('#ff .cd').forEach(x=>x.hidden=t.value!=='Client task');if(t.id==='memf'){mem=t.value;document.getElementById('tb').innerHTML=rows(view);return}if(t.id==='due-filter'){document.getElementById('tb').innerHTML=rows(view);return}if(t.id==='xl'&&t.files[0]){importLeads(t.files[0]);t.value='';return}
@@ -507,6 +521,7 @@ if(fresh||upd)flash(fresh+(fresh===1?' new lead':' new leads')+' from WhatsApp'+
 
 /* ===== WEDDING QUOTE CALCULATOR ===== */
 const QEV=['Engagement','Haldi','Mehendi','Wedding','Pre-wedding','Other'];
+const quoteCategories=()=>[...new Set([...QEV,...(accountData().services||defaultServices()).map(x=>String(x.category||'').trim()).filter(Boolean)])].filter(x=>!['Albums & storage','Deliverables'].includes(x));
 const QSV=[];
 const QPR={};
 const qp=(e,i)=>{const a=accountData().services||defaultServices();return (a.filter(x=>x.category===e)[i]||{}).price||0};
@@ -516,7 +531,7 @@ const qNew=()=>({ev:{},al:{},reel:'',reelp:'1000',fr:'',frp:'',travel:'',profit:
 let Q=qNew();
 function qcalc(){
 const lines=[];
-const catalog=accountData().services||defaultServices();QEV.forEach(e=>{if(Q.ev[e])catalog.filter(x=>x.category===e).forEach((x,i)=>{if(Q.ev[e][i])lines.push({sec:e,name:x.name,qty:1,amt:Number(x.price)||0})})});
+const catalog=accountData().services||defaultServices();quoteCategories().forEach(e=>{if(Q.ev[e])catalog.filter(x=>x.category===e).forEach((x,i)=>{if(Q.ev[e][i])lines.push({sec:e,name:x.name,qty:1,amt:Number(x.price)||0})})});
 catalog.filter(x=>['Albums & storage','Deliverables'].includes(x.category)).forEach((x,i)=>{const n=+Q.al[x.name]||0;if(n>0)lines.push({sec:x.category,name:x.name,qty:n,amt:(Number(x.price)||0)*n})});
 if(+Q.reel>0)lines.push({sec:'Deliverables',name:'Reels',qty:+Q.reel,amt:+Q.reel*(+Q.reelp||0)});
 if(+Q.fr>0)lines.push({sec:'Deliverables',name:'Photo frames',qty:+Q.fr,amt:+Q.fr*(+Q.frp||0)});
@@ -537,11 +552,11 @@ function qsum(){const e=document.getElementById('qsum');if(e)e.innerHTML=qsumHTM
 function quoteUI(){
 const fl=(l,k,t,ph)=>`<div><label style="display:block;font-size:13px;color:var(--mut);margin:0 0 3px">${l}</label><input data-qf="${k}" type="${t||'text'}" value="${esc(Q[k])}" placeholder="${ph||''}"${t==='number'?' min="0"':''}></div>`;
 const num=(a,v,ph,w)=>`<input type="number" min="0" ${a} value="${esc(v)}" placeholder="${ph}" style="width:${w}px">`;
-const evs=QEV.filter(e=>Q.ev[e]);
+const categories=quoteCategories();const evs=categories.filter(e=>Q.ev[e]);
 return`<h1>Wedding quote</h1><p class="sub">Create a quotation, download the PDF, and separately save the customer details if needed. Quotations are not stored as documents.</p>
 <div style="display:grid;gap:14px">
 <div class="pn"><h2>Client details</h2><div class="grid" style="margin:0">${fl('Client name','name')}${fl('Phone','phone','tel')}${fl('Event location','loc')}${fl('Main event date','date','date')}<div><label style="display:block;font-size:13px;color:var(--mut);margin:0 0 3px">Handled by</label><select data-qf="owner"><option value="">Select team member</option>${S.team.map(t=>`<option${t.name===Q.owner?' selected':''}>${esc(t.name)}</option>`).join('')}</select></div></div></div>
-<div class="pn"><h2>Select events</h2><div class="bar" style="margin:0">${QEV.map(e=>`<button class="btn${Q.ev[e]?' p':''}" data-qev="${e}">${e}</button>`).join('')}</div>${evs.length?'':'<div class="emp">Choose one or more events. Each event gets its own services list.</div>'}</div>
+<div class="pn"><h2>Select events</h2><div class="bar" style="margin:0">${categories.map(e=>`<button class="btn${Q.ev[e]?' p':''}" data-qev="${esc(e)}">${esc(e)}</button>`).join('')}</div>${evs.length?'':'<div class="emp">Choose one or more events. Each event gets its own services list.</div>'}</div>
 ${evs.map(e=>{const sv=(accountData().services||defaultServices()).filter(x=>x.category===e);return `<div class="pn"><h2>${e} · Services</h2>${sv.map((x,i)=>`<label class="it" style="cursor:pointer"><span><input type="checkbox" data-qs="${e}|${i}"${Q.ev[e][i]?' checked':''} style="width:auto;margin-right:10px">${esc(x.name)}</span><b>${inr(x.price)}</b></label>`).join('')||'<div class="emp">No services for this event. Add them in Account settings.</div>'}</div>`}).join('')}
 <div class="pn"><h2>Albums, storage &amp; extra deliverables</h2>${(accountData().services||defaultServices()).filter(x=>['Albums & storage','Deliverables'].includes(x.category)).map((x,i)=>`<div class="it"><span>${esc(x.name)}<small>${inr(x.price)} each</small></span>${num('data-qa="'+x.name+'"',Q.al[x.name]||'','Qty',80)}</div>`).join('')||'<div class="emp">Add album, storage or deliverable services in Account settings.</div>'}</div>
 
@@ -553,7 +568,7 @@ function qsave(kind){
 const c=qcalc(),name=Q.name.trim();
 if(!name){flash('Enter the client name first.',1);return}
 if(!c.lines.length){flash('Select at least one service first.',1);return}
-const evl=QEV.filter(e=>Q.ev[e]).join(' + ');
+const evl=quoteCategories().filter(e=>Q.ev[e]).join(' + ');
 if(kind==='lead')S.leads.unshift({id:uid(),name,phone:Q.phone,source:'Other',value:c.grand,owner:Q.owner,note:'Wedding quote ('+evl+')\n'+qtext(c),next:today(),stage:'Proposal'});
 else S.clients.unshift({id:uid(),name,ctype:'Wedding',person:'',phone:Q.phone,email:'',service:'Wedding coverage',ptype:'One-time',budget:c.grand,advance:'',shoot:Q.date,crew:'',location:Q.loc,wpackage:evl,extra:qtext(c),items:qitems(c),owner:Q.owner,status:'Active'});
 save();view=kind==='lead'?'leads':'clients';term='';mem='';tab='';render()}
@@ -599,7 +614,7 @@ const c=qcalc();
 if(!c.lines.length){flash('Select at least one service first.',1);return null}
 const doc=new window.jspdf.jsPDF({unit:'pt',format:'a4'}),W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight();
 pdfHead(doc,'QUOTATION',fmtL(today()),'');
-const evl=QEV.filter(e=>Q.ev[e]).join(' + ');
+const evl=quoteCategories().filter(e=>Q.ev[e]).join(' + ');
 doc.setFillColor(...PC);doc.rect(40,120,W-80,104,'F');
 let y=142;doc.setFontSize(10.5);
 [['Client',Q.name||'-'],['Phone',Q.phone||'-'],['Events',evl||'-'],['Event date',fmtL(Q.date)],['Location',Q.loc||'-']].forEach(p=>{doc.setTextColor(...PM);doc.setFont('helvetica','bold');doc.text(p[0].toUpperCase(),54,y);doc.setTextColor(...PI);doc.setFont('helvetica','normal');doc.text(String(p[1]),140,y);y+=18});
@@ -783,9 +798,10 @@ const s=Math.round(parseItems(t.value).reduce((a,x)=>a+x.amt,0)),a=document.quer
 
 document.addEventListener('click',e=>{
 const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-if(d.newWorkspace){flash('Studio creation is managed by the platform administrator.',1);return}
+if(d.newWorkspace){flash('Only the platform administrator can register a new studio.',1);return}
 if(d.accountSave){saveAccount();return}
-if(d.serviceAdd){const name=document.getElementById('svc-name')?.value.trim(),price=Number(document.getElementById('svc-price')?.value);if(!name||!Number.isFinite(price)||price<0){flash('Enter a service name and valid price.',1);return}const a=accountData();a.services=a.services||defaultServices();a.services.push({category:document.getElementById('svc-category').value,name,price});persistServices(a);return}
+if(d.serviceLoadDefaults){const a=accountData();const result=mergeStandardServices(a.services);a.services=result.services;persistServices(a);flash(result.added?result.added+' standard services added. Existing prices were preserved.':'All standard photography services are already available.');return}
+if(d.serviceAdd){const category=document.getElementById('svc-category')?.value.trim(),name=document.getElementById('svc-name')?.value.trim(),price=Number(document.getElementById('svc-price')?.value);if(!category){flash('Enter a service category.',1);return}if(!name||!Number.isFinite(price)||price<0){flash('Enter a service name and valid price.',1);return}const a=accountData();a.services=a.services||defaultServices();a.services.push({category,name,price});persistServices(a);return}
 if(d.serviceDelete!==undefined){const a=accountData();a.services=(a.services||defaultServices()).filter((_,i)=>i!==Number(d.serviceDelete));persistServices(a);return}
 if(d.serviceEdit!==undefined){const a=accountData(),x=(a.services||defaultServices())[Number(d.serviceEdit)];if(!x)return;const name=prompt('Service name',x.name);if(name===null)return;const price=prompt('Price in ₹',x.price);if(price===null)return;const n=Number(price);if(!name.trim()||!Number.isFinite(n)||n<0){flash('Enter a valid name and price.',1);return}x.name=name.trim();x.price=n;persistServices(a);return}
 if(d.accountLogoReset){accountLogoDraft=LOGO;const p=document.getElementById('account-logo-preview');if(p)p.innerHTML=`<img src="${LOGO}" alt="Original business logo" style="max-width:190px;max-height:90px;object-fit:contain;background:#f4f4f4;border:1px solid var(--line);border-radius:8px;padding:8px">`;return}

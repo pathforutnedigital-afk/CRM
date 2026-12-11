@@ -659,3 +659,38 @@ td{color:#344b62}
 .confirm-delete .sub{line-height:1.6}
 
 .chart-actions,.panel-heading{display:flex;align-items:center;gap:8px;justify-content:space-between}.panel-heading h2{margin:0}
+
+.dashboard-calendar{margin:16px 0 18px;padding:18px!important}
+.calendar-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.calendar-head h2{margin:0 0 4px}
+.calendar-head .sub{margin:0;max-width:520px;font-size:11px;line-height:1.5}
+.calendar-nav{display:flex;align-items:center;gap:10px}
+.calendar-nav b{min-width:125px;text-align:center;font-size:13px}
+.calendar-legend{display:flex;gap:16px;flex-wrap:wrap;margin:14px 0 10px;font-size:10px;color:var(--mut)}
+.calendar-legend span{display:flex;align-items:center;gap:6px}
+.booked-dot{background:#1769aa!important}.free-dot{background:#d8e3ed!important}
+.calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.calendar-weekdays>div{text-align:center;padding:7px 2px;font-size:10px;font-weight:750;color:var(--mut)}
+.cal-cell{min-width:0;min-height:72px;border:1px solid var(--line);border-radius:8px;background:#fff;padding:7px;text-align:left;display:flex;flex-direction:column;gap:3px;overflow:hidden}
+button.cal-cell{cursor:pointer}
+button.cal-cell:hover{border-color:#7eafd5;box-shadow:0 4px 12px rgba(20,75,120,.1)}
+.cal-empty{background:transparent;border-color:transparent}
+.cal-day{font-size:12px;font-weight:750;color:var(--ink)}
+.cal-booked-count{font-size:9px;font-weight:750;color:#145a9e}
+.cal-names{font-size:9px;line-height:1.25;color:#48637b;overflow-wrap:anywhere}
+.cal-free-label{font-size:9px;color:#8998a7}
+.cal-cell.is-booked{background:#eef6fc;border-color:#c6dced}
+.cal-cell.is-today{outline:2px solid #2878b8;outline-offset:-2px}
+.calendar-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px;font-size:10px;color:var(--mut)}
+.lead-prefill-note{border-color:#cfe1f0!important;background:#f7fbff!important}
+.lead-prefill-note>p{font-size:11px;color:var(--mut);margin:8px 0 0}
+.lead-prefill-grid{display:flex;gap:10px 18px;flex-wrap:wrap;margin-top:10px}
+.lead-prefill-grid span{font-size:10px;color:var(--mut);display:flex;flex-direction:column;gap:3px}
+.lead-prefill-grid b{font-size:11px;color:var(--ink)}
+@media(max-width:650px){
+ .dashboard-calendar{padding:12px!important}
+ .cal-cell{min-height:58px;padding:5px 3px}
+ .cal-names{display:none}
+ .cal-booked-count,.cal-free-label{font-size:8px}
+ .calendar-foot{align-items:flex-start;flex-direction:column}
+}

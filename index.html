@@ -27,6 +27,7 @@ let S={tasks:[],clients:[],calls:[],updates:[],leads:[],campaigns:[],invoices:[]
 const SB_URL='https://qbpafjeuiqtdbqharrlo.supabase.co',SB_KEY='sb_publishable_P0H18u3ERWOw_yIqwY9ECw_nRVHRb9M';
 /* ======================================================================= */
 let tok='',snap={},workspaceId='',workspaceList=[],workspaceRole='';
+let dashboardRange='7d',dashboardFrom='',dashboardTo='',listDateFrom='',listDateTo='',listStatus='',pendingDelete=null;
 try{tok=localStorage.getItem('sbtok')||''}catch(e){}
 const H=x=>Object.assign({apikey:SB_KEY,Authorization:'Bearer '+(tok||SB_KEY),'Content-Type':'application/json'},x||{});
 async function refresh(){
@@ -125,15 +126,15 @@ if(!tok||document.getElementById('modal').innerHTML||/INPUT|SELECT|TEXTAREA/.tes
 try{if(await load()){if(view==='dashboard')render();const n=document.getElementById('sync-note');if(n)n.textContent='Last updated '+new Date().toLocaleTimeString('en-IN')+' · auto-refresh every 30 seconds'}}catch(e){}},30000);
 
 const M={
-tasks:{t:'Tasks',d:'Daily and weekly work, assigned to your team.',q:'status',f:[['title','Task','text'],['tfor','Task for',['Team task','Client task']],['client','Client','client'],['assignee','Assigned to','member'],['due','Due date','date'],['priority','Priority',['Low','Medium','High']],['status','Status',['To Do','In Progress','Review','Done']]]},
-clients:{t:'Clients',d:'Everyone you work for, including wedding clients with package, advance and shoot details.',q:'status',h:['person','email','service','wpackage','crew','location','extra'],f:[['name','Client / business','text'],['ctype','Client type',['Wedding','Business / Ads','Other']],['person','Contact person','text'],['phone','Phone','tel'],['email','Email','text'],['service','Services taken','text'],['ptype','Payment type',['One-time','Monthly']],['budget','Package / total amount (₹)','number'],['advance','Advance paid (₹)','number'],['remaining','Remaining (₹)','rem'],['shoot','Date of shoot','date'],['crew','Team members required','number'],['location','Location','text'],['wpackage','Wedding package','text'],['extra','Additional details','area'],['owner','Handled by','member'],['status','Status',['Active','On hold','Closed']],['wd','Details','wdinfo']]},
+tasks:{t:'Tasks',d:'Daily and weekly work, assigned to your team.',q:'status',f:[['title','Task','text'],['tfor','Task for',['Team task','Client task','Lead task']],['client','Client','client'],['assignee','Assigned to','member'],['due','Due date','date'],['priority','Priority',['Low','Medium','High']],['status','Status',['To Do','In Progress','Review','Done']]]},
+clients:{t:'Clients',d:'Everyone you work for, including wedding clients with package, advance and shoot details.',q:'status',h:['person','email','service','wpackage','crew','location','extra'],f:[['name','Client / business','text'],['ctype','Client type',['Wedding','Business / Ads','Other']],['person','Contact person','text'],['phone','Phone','tel'],['email','Email','text'],['service','Services taken','text'],['ptype','Payment type',['One-time','Partly']],['budget','Package / total amount (₹)','number'],['advance','Advance paid (₹)','number'],['remaining','Remaining (₹)','rem'],['shoot','Date of shoot','date'],['crew','Team members required','number'],['location','Location','text'],['wpackage','Wedding package','text'],['extra','Additional details','area'],['owner','Handled by','member'],['status','Status',['Active','On hold','Closed']],['wd','Details','wdinfo']]},
 calls:{t:'Call log',d:'Every client call, with the next follow-up date.',f:[['date','Date','date'],['client','Client / lead','client'],['by','Called by','member'],['notes','What was discussed','area'],['followup','Next follow-up','date']]},
 updates:{t:'Daily updates',d:'What each person finished and what is still pending.',f:[['date','Date','date'],['member','Team member','member'],['done','Done today','area'],['pending','Pending','area']]},
 team:{t:'Team',d:'Your team members. Their names appear in a dropdown in every section.',f:[['name','Name','text'],['role','Role',['Sales','Content','Designer','Video editor','Ads manager','Manager','Other']],['phone','Phone','tel']]},
 campaigns:{t:'Campaigns',d:'Ad campaigns per client, with spend, leads and cost per lead.',q:'status',f:[['name','Campaign','text'],['client','Client','client'],['owner','Handled by','member'],['platform','Platform',['Meta Ads','Google Ads','YouTube','Reels / Content','Other']],['start','Start date','date'],['spend','Ad spend (₹)','number'],['leadsn','Leads generated','number'],['cpl','Cost per lead','cpl'],['status','Status',['Planned','Running','Paused','Completed']]]},
 complaints:{t:'Complaints',d:'Record and track customer complaints. Select an existing client from your client list.',q:'status',f:[['client','Client','client'],['date','Complaint date','date'],['category','Complaint type',['Service issue','Delivery delay','Payment issue','Communication','Other']],['details','Complaint details','area'],['priority','Priority',['Low','Medium','High']],['owner','Handled by','member'],['resolution','Resolution / action taken','area'],['status','Status',['Open','In Progress','Resolved','Closed']]]},
-invoices:{t:'Invoice records',d:'Manage saved client billing records and download invoice PDFs.',q:'status',h:['phone','addr','event','items','note'],f:[['no','Invoice no.','text'],['date','Invoice date','date'],['client','Client','client'],['phone','Client phone','tel'],['addr','Client address','text'],['event','Event / services','text'],['items','Items (one per line: description | qty | rate). Total fills in automatically.','area'],['amount','Total amount (₹)','number'],['advance','Received so far (₹)','number'],['bal','Balance due (₹)','rem'],['due','Due date','date'],['owner','Handled by','member'],['status','Status',['Pending','Partly paid','Paid']],['note','Notes','area']]},
-leads:{t:'Leads',d:'Track new enquiries from first contact to closing.',q:'stage',f:[['name','Lead / business','text'],['phone','Phone','tel'],['address','Location / address','text'],['source','Source',['WhatsApp','Instagram','Facebook','Referral','Website','Call','Other']],['value','Expected / paid amount (₹)','number'],['owner','Handled by','member'],['note','Message / notes','area'],['next','Next action date','date'],['stage','Stage',['New','Contacted','Qualified','Meeting','Proposal','Paid','Lost']] ]},
+invoices:{t:'Invoice records',d:'Manage saved client billing records and download invoice PDFs.',q:'status',h:['phone','addr','event','items','note'],f:[['no','Invoice no.','text'],['date','Invoice date','date'],['client','Client','client'],['phone','Client phone','tel'],['addr','Client address','text'],['event','Event / services','text'],['items','Items (one per line: description | qty | rate). Total fills in automatically.','area'],['amount','Total amount (₹)','number'],['advance','Received so far (₹)','number'],['paymentType','Payment type',['One-time','Partly']],['bal','Balance due (₹)','rem'],['due','Due date','date'],['owner','Handled by','member'],['status','Status',['Pending','Partly paid','Paid']],['note','Notes','area']]},
+leads:{t:'Leads',d:'Track new enquiries from first contact to closing.',q:'stage',f:[['name','Lead / business','text'],['phone','Phone','tel'],['address','Location / address','text'],['source','Source',['WhatsApp','Instagram','Facebook','Referral','Website','Call','Other']],['value','Expected / paid amount (₹)','number'],['paymentType','Payment type',['One-time','Partly']],['owner','Handled by','member'],['note','Message / notes','area'],['next','Next action date','date'],['stage','Stage',['New','Contacted','Qualified','Meeting','Proposal','Paid','Lost']] ]},
 outreach:{t:'WhatsApp Outreach',d:'Manage prospects, prepare manual WhatsApp messages and keep a conversation log. Messages are sent manually in WhatsApp.',q:'status',f:[['name','Contact name','text'],['business','Business name','text'],['phone','WhatsApp number (with country code if possible)','tel'],['source','Prospect source',['Manual research','Referral','Website','Instagram profile','Business directory','Other']],['status','Conversation status',['Not contacted','Message prepared','Contacted','Replied','Interested','Follow-up','Converted','Not interested','Opted out']],['owner','Assigned to','member'],['followup','Next follow-up date','date'],['conversation','Conversation history (add date, sent message and reply)','area'],['notes','Internal notes','area']] },
 templates:{t:'Message Templates',d:'Create reusable WhatsApp messages for first contact, follow-ups and enquiries. Use {name} and {business} as personalisation placeholders.',f:[['name','Template name','text'],['category','Category',['First contact','Follow-up','After reply','Service introduction','Quotation follow-up','Other']],['body','Message text (use {name} and {business})','area']]} 
 };
@@ -161,31 +162,30 @@ function rowPhone(k,x){
 function rowActions(k,x){
  let a='';
  if(k==='leads'){
-  if(!x.moved&&['Qualified','Paid'].includes(x.stage))a+=`<button class="row-menu-item" data-move="${x.id}">Transfer to client</button>`;
-  a+=`<button class="row-menu-item" data-lcall="${x.id}">Log call</button>`;
-  if(x.phone)a+=`<a class="row-menu-link" href="tel:${String(x.phone).replace(/[^+0-9]/g,'')}">Call lead</a>`;
-  if(x.phone)a+=`<button class="row-menu-item" data-lead-wa="${x.id}">Prepare WhatsApp</button>`;
- } else if(k==='calls'){
-  const p=rowPhone(k,x);
-  if(p)a+=`<a class="row-menu-link" href="tel:${String(p).replace(/[^+0-9]/g,'')}">Call contact</a>`;
-  if(p)a+=`<a class="row-menu-link" target="_blank" rel="noopener" href="https://wa.me/${String(p).replace(/\D/g,'').length===10?'91'+String(p).replace(/\D/g,''):String(p).replace(/\D/g,'')}">WhatsApp</a>`;
- } else if(k==='outreach'){
-  a+=`<button class="row-menu-item" data-outreach-wa="${x.id}">Prepare WhatsApp</button>`;
-  if(x.phone)a+=`<a class="row-menu-link" href="tel:${String(x.phone).replace(/[^+0-9]/g,'')}">Call contact</a>`;
- } else if(k==='clients'){
-  a+=`<button class="row-menu-item" data-profile="${x.id}">Open 360° profile</button><button class="row-menu-item" data-calllog="${x.id}">Log call</button><button class="row-menu-item" data-interaction="${x.id}">Add interaction</button><button class="row-menu-item" data-receipt="${x.id}">Payment receipt</button><button class="row-menu-item" data-cinv="${x.id}">Create invoice</button>`;
-  if(x.phone)a+=`<a class="row-menu-link" href="tel:${String(x.phone).replace(/[^+0-9]/g,'')}">Call client</a>`;
- } else if(k==='invoices'){
-  a+=`<button class="row-menu-item" data-ipdf="${x.id}">Download PDF</button><button class="row-menu-item" data-iwa="${x.id}">Share on WhatsApp</button>`;
- } else if(k==='team'&&x.phone){
-  a+=`<a class="row-menu-link" href="tel:${String(x.phone).replace(/[^+0-9]/g,'')}">Call team member</a>`;
+  a+=`<button class="btn s p" data-lead-open="${x.id}">Open</button>`;
+  a+=`<button class="btn s" data-lcall="${x.id}">Log call</button>`;
+  if(!x.moved&&['Qualified','Paid'].includes(x.stage))a+=`<button class="btn s" data-move="${x.id}">Transfer</button>`;
+ }else if(k==='clients'){
+  a+=`<button class="btn s p" data-profile="${x.id}">Open profile</button>`;
+  a+=`<button class="btn s" data-calllog="${x.id}">Log call</button>`;
+ }else if(k==='calls'){
+  const p=rowPhone(k,x);if(p)a+=`<a class="btn s call-now" href="tel:${String(p).replace(/[^+0-9]/g,'')}">☎ Call</a>`;
+ }else if(k==='invoices'){
+  a+=`<button class="btn s" data-ipdf="${x.id}">PDF</button>`;
+ }else if(k==='outreach'){
+  a+=`<button class="btn s p" data-outreach-wa="${x.id}">WhatsApp</button>`;
+ }else if(k==='tasks'){
+  const l=S.leads.find(q=>String(q.name||'').trim().toLowerCase()===String(x.client||'').trim().toLowerCase());
+  if(l){a+=`<button class="btn s" data-lead-open="${l.id}">Open lead</button><button class="btn s" data-lcall="${l.id}">Log call</button>${!l.moved?`<button class="btn s" data-move="${l.id}">Transfer</button>`:''}`;}
  }
- a+=`<button class="row-menu-item" data-edit="${x.id}">Edit</button><button class="row-menu-item danger" data-del="${x.id}">Delete</button>`;
- return `<div class="row-actions"><button class="row-more" type="button" aria-label="More actions" aria-expanded="false" data-more="${x.id}">⋯</button><div class="row-menu" data-row-menu="${x.id}" hidden>${a}</div></div>`;
+ a+=`<button class="btn s" data-edit="${x.id}">Edit</button><button class="btn s d" data-del="${x.id}">Delete</button>`;
+ return `<div class="row-action-buttons">${a}</div>`;
 }
 function rows(k){
 const m=M[k],q=term.toLowerCase();
-const mk=(m.f.find(f=>f[2]==='member')||[])[0];const dueFilter=document.getElementById('due-filter')?.value||'';const r=S[k].filter(x=>(!q||JSON.stringify(x).toLowerCase().includes(q))&&(!mem||!mk||x[mk]===mem)&&(k!=='tasks'||!tab||kindOf(x)===tab)&&(k!=='clients'||!dueFilter||(dueFilter==='due'?Math.max(0,Number(x.budget||0)-Number(x.advance||0))>0:Math.max(0,Number(x.budget||0)-Number(x.advance||0))===0)));
+const dateOf=x=>x.date||x.next||x.due||x.followup||x.shoot||'';
+
+const mk=(m.f.find(f=>f[2]==='member')||[])[0];const dueFilter=document.getElementById('due-filter')?.value||'';const r=S[k].filter(x=>(!q||JSON.stringify(x).toLowerCase().includes(q))&&(!listDateFrom||dateOf(x)>=listDateFrom)&&(!listDateTo||dateOf(x)<=listDateTo)&&(!listStatus||x[m.q]===listStatus)&&(!mem||!mk||x[mk]===mem)&&(k!=='tasks'||!tab||kindOf(x)===tab)&&(k!=='clients'||!dueFilter||(dueFilter==='due'?Math.max(0,Number(x.budget||0)-Number(x.advance||0))>0:Math.max(0,Number(x.budget||0)-Number(x.advance||0))===0)));
 if(!r.length)return`<tr><td colspan="${vf(m).length+(k==='calls'?2:1)}" class="emp">${S[k].length?'No matches. Try a different search.':'Nothing here yet. Click “Add new” to create your first entry.'}</td></tr>`;
 return r.map(x=>`<tr>${vf(m).map(f=>`<td class="${f[2]==='area'?'tx':''}">${cell(k,f,x)}</td>`).join('')}${k==='calls'?(()=>{const p=rowPhone(k,x);const n=String(p||'').replace(/\D/g,'');return `<td class="phone-cell">${p?`<a class="phone-number" href="tel:${String(p).replace(/[^+0-9]/g,'')}">${esc(p)}</a><a class="call-now" href="tel:${String(p).replace(/[^+0-9]/g,'')}" title="Call now">☎ Call</a>`:'<span class="phone-missing">No number on client record</span>'}</td>`})():''}<td class="actions-cell">${rowActions(k,x)}</td></tr>`).join('')}
 function openWhatsAppComposer(kind,id){
@@ -208,7 +208,7 @@ function openLeadWhatsApp(id){openWhatsAppComposer('lead',id)}
 
 function list(k){
 const m=M[k];
-return`<h1>${m.t}</h1><p class="sub">${m.d}</p>${k==='outreach'?`<div class="pn" style="margin-bottom:12px"><b>Manual WhatsApp workflow</b><p class="sub" style="margin:5px 0 0">Add a prospect, prepare a personalised message, press Send in WhatsApp, then edit Conversation history to record the message and their reply. This version does not automatically read incoming WhatsApp messages or send in the background.</p></div>${(()=>{const t=today(),due=S.outreach.filter(x=>x.followup&&x.followup<=t&&!['Converted','Not interested','Opted out'].includes(x.status)).sort((a,b)=>a.followup.localeCompare(b.followup));return `<div class="pn" style="margin-bottom:12px"><b>Follow-up reminders · ${due.length} due</b>${due.length?due.map(x=>`<div class="it"><div>${esc(x.name||'No name')}<small>${esc(x.business||'')} · ${fmt(x.followup)} · ${esc(x.status||'')}</small></div><button class="btn s" data-edit="${x.id}">Update</button></div>`).join(''):'<p class="sub" style="margin:5px 0 0">No outreach follow-ups due today.</p>'}</div>`})()}`:''}<div class="bar"><input id="srch" placeholder="Search ${m.t.toLowerCase()}" value="${esc(term)}" aria-label="Search">${m.f.some(f=>f[2]==='member')?`<select id="memf" style="max-width:200px" aria-label="Filter by team member"><option value="">All team members</option>${S.team.map(t=>`<option${t.name===mem?' selected':''}>${esc(t.name)}</option>`).join('')}</select>`:''}<button class="btn p" data-add="1">Add new</button><button class="btn" data-csv="1">Export to Excel (CSV)</button>${k==='clients'?`<select id="due-filter" style="max-width:190px"><option value="">All payment statuses</option><option value="due">Due payment</option><option value="paid">Fully paid</option></select>`:''}${k==='leads'?`<label class="btn" style="cursor:pointer">Upload Excel<input type="file" id="xl" accept=".xlsx,.xls,.csv" hidden></label><button class="btn" data-tpl="1">Download template</button>`:''}${k==='outreach'?`<select id="outreach-template-filter" style="max-width:190px" aria-label="Choose message template category">${['All','First contact','Follow-up','After reply','Service introduction','Quotation follow-up','Other'].map(v=>`<option value="${esc(v)}"${outreachTemplateFilter===v?' selected':''}>${v==='All'?'All message types':v}</option>`).join('')}</select><label class="btn p" style="cursor:pointer">Bulk add from Excel<input type="file" id="xl-outreach" accept=".xlsx,.xls,.csv" hidden></label><button class="btn" data-outreach-template="1">Download Excel template</button>`:''}</div>${k==='tasks'?`<div class="bar">${[['','All tasks'],['Team task','Team tasks'],['Client task','Client tasks']].map(t=>`<button class="btn s${tab===t[0]?' p':''}" data-tab="${t[0]}">${t[1]} (${S.tasks.filter(x=>!t[0]||kindOf(x)===t[0]).length})</button>`).join('')}</div>`:''}<div class="tw tw-${k}"><table><thead><tr>${vf(m).map(f=>`<th>${f[1]}</th>`).join('')}${k==='calls'?'<th>PHONE / CALL</th>':''}<th>Actions</th></tr></thead><tbody id="tb">${rows(k)}</tbody></table></div>`}
+return`<h1>${m.t}</h1><p class="sub">${m.d}</p>${k==='outreach'?`<div class="pn" style="margin-bottom:12px"><b>Manual WhatsApp workflow</b><p class="sub" style="margin:5px 0 0">Add a prospect, prepare a personalised message, press Send in WhatsApp, then edit Conversation history to record the message and their reply. This version does not automatically read incoming WhatsApp messages or send in the background.</p></div>${(()=>{const t=today(),due=S.outreach.filter(x=>x.followup&&x.followup<=t&&!['Converted','Not interested','Opted out'].includes(x.status)).sort((a,b)=>a.followup.localeCompare(b.followup));return `<div class="pn" style="margin-bottom:12px"><b>Follow-up reminders · ${due.length} due</b>${due.length?due.map(x=>`<div class="it"><div>${esc(x.name||'No name')}<small>${esc(x.business||'')} · ${fmt(x.followup)} · ${esc(x.status||'')}</small></div><button class="btn s" data-edit="${x.id}">Update</button></div>`).join(''):'<p class="sub" style="margin:5px 0 0">No outreach follow-ups due today.</p>'}</div>`})()}`:''}<div class="bar"><input id="srch" placeholder="Search ${m.t.toLowerCase()}" value="${esc(term)}" aria-label="Search"><input type="date" id="list-from" aria-label="From date" value="${listDateFrom}" title="From date"><input type="date" id="list-to" aria-label="To date" value="${listDateTo}" title="To date">${m.q?`<select id="list-status" aria-label="Filter by status"><option value="">All ${m.q==='stage'?'stages':m.q==='status'?'statuses':'actions'}</option>${[...new Set(S[k].map(x=>x[m.q]).filter(Boolean))].sort().map(x=>`<option value="${esc(x)}"${listStatus===x?' selected':''}>${esc(x)}</option>`).join('')}</select>`:''}${m.f.some(f=>f[2]==='member')?`<select id="memf" style="max-width:200px" aria-label="Filter by team member"><option value="">All team members</option>${S.team.map(t=>`<option${t.name===mem?' selected':''}>${esc(t.name)}</option>`).join('')}</select>`:''}<button class="btn p" data-add="1">Add new</button><button class="btn" data-csv="1">Export to Excel (CSV)</button>${k==='clients'?`<select id="due-filter" style="max-width:190px"><option value="">All payment statuses</option><option value="due">Due payment</option><option value="paid">Fully paid</option></select>`:''}${k==='leads'?`<label class="btn" style="cursor:pointer">Upload Excel<input type="file" id="xl" accept=".xlsx,.xls,.csv" hidden></label><button class="btn" data-tpl="1">Download template</button>`:''}${k==='outreach'?`<select id="outreach-template-filter" style="max-width:190px" aria-label="Choose message template category">${['All','First contact','Follow-up','After reply','Service introduction','Quotation follow-up','Other'].map(v=>`<option value="${esc(v)}"${outreachTemplateFilter===v?' selected':''}>${v==='All'?'All message types':v}</option>`).join('')}</select><label class="btn p" style="cursor:pointer">Bulk add from Excel<input type="file" id="xl-outreach" accept=".xlsx,.xls,.csv" hidden></label><button class="btn" data-outreach-template="1">Download Excel template</button>`:''}</div>${k==='tasks'?`<div class="bar">${[['','All tasks'],['Team task','Team tasks'],['Client task','Client tasks']].map(t=>`<button class="btn s${tab===t[0]?' p':''}" data-tab="${t[0]}">${t[1]} (${S.tasks.filter(x=>!t[0]||kindOf(x)===t[0]).length})</button>`).join('')}</div>`:''}<div class="tw tw-${k}"><table><thead><tr>${vf(m).map(f=>`<th>${f[1]}</th>`).join('')}${k==='calls'?'<th>PHONE / CALL</th>':''}<th>Actions</th></tr></thead><tbody id="tb">${rows(k)}</tbody></table></div>`}
 function outreachReports(){
 const a=S.outreach,total=a.length,contacted=a.filter(x=>['Contacted','Replied','Interested','Follow-up','Converted'].includes(x.status)).length,replies=a.filter(x=>['Replied','Interested','Follow-up','Converted'].includes(x.status)).length,interested=a.filter(x=>['Interested','Follow-up','Converted'].includes(x.status)).length,converted=a.filter(x=>x.status==='Converted').length,follow=a.filter(x=>x.followup&&x.followup<=today()&&!['Converted','Not interested','Opted out'].includes(x.status)).length;
 const statuses=['Not contacted','Message prepared','Contacted','Replied','Interested','Follow-up','Converted','Not interested','Opted out'];
@@ -216,33 +216,41 @@ const owners=[...new Set(a.map(x=>x.owner||'Unassigned'))];
 const rate=(n,d)=>d?Math.round(n/d*100)+'%':'0%';
 return `<h1>Outreach Performance Reports</h1><p class="sub">A live summary of your manually tracked WhatsApp outreach activity.</p><div class="grid"><div class="st"><b>${total}</b><span>Total prospects</span></div><div class="st"><b>${contacted}</b><span>Contacted</span></div><div class="st"><b>${replies}</b><span>Replies · ${rate(replies,total)}</span></div><div class="st"><b>${interested}</b><span>Interested · ${rate(interested,total)}</span></div><div class="st"><b>${converted}</b><span>Converted · ${rate(converted,total)}</span></div><div class="st ${follow?'bad':''}"><b>${follow}</b><span>Follow-ups due</span></div></div><div class="two"><div class="pn"><h2>Prospect status breakdown</h2>${statuses.map(st=>{const n=a.filter(x=>x.status===st).length;return `<div class="it"><span>${esc(st)}</span><b>${n} <small>(${rate(n,total)})</small></b></div>`}).join('')}</div><div class="pn"><h2>Team performance</h2>${owners.length?owners.map(o=>{const list=a.filter(x=>(x.owner||'Unassigned')===o),c=list.filter(x=>x.status==='Converted').length,r=list.filter(x=>['Replied','Interested','Follow-up','Converted'].includes(x.status)).length;return `<div class="it"><div>${esc(o)}<small>${list.length} prospects · ${r} replies</small></div><b>${c} converted</b></div>`}).join(''):'<div class="emp">No outreach data yet.</div>'}</div></div><div class="bar"><button class="btn" data-nav="outreach">Manage prospects</button><button class="btn" data-report-csv="1">Export outreach report CSV</button></div><p class="sub">Reports use the statuses and follow-up dates entered in the CRM. WhatsApp delivery and read receipts are not tracked automatically.</p>`}
 function dash(){
-const t=today(),open=S.tasks.filter(x=>x.status!=='Done');
+const t=today();
+const rangeEnd=dashboardTo||t;
+const rangeStart=dashboardRange==='today'?t:dashboardRange==='yesterday'?(()=>{const d=new Date(t+'T12:00:00');d.setDate(d.getDate()-1);return d.toISOString().slice(0,10)})():dashboardRange==='15d'?(()=>{const d=new Date(t+'T12:00:00');d.setDate(d.getDate()-14);return d.toISOString().slice(0,10)})():dashboardRange==='month'?t.slice(0,8)+'01':dashboardRange==='custom'?(dashboardFrom||'0000-01-01'):(()=>{const d=new Date(t+'T12:00:00');d.setDate(d.getDate()-6);return d.toISOString().slice(0,10)})();
+const inDashRange=d=>!d||(String(d)>=rangeStart&&String(d)<=rangeEnd);
+const open=S.tasks.filter(x=>x.status!=='Done'&&inDashRange(x.due));
 const due=open.filter(x=>x.due===t),over=open.filter(x=>x.due&&x.due<t);
-const fu=S.calls.filter(x=>x.followup&&x.followup<=t&&!x.fdone);
-const ofu=S.outreach.filter(x=>x.followup&&x.followup<=t&&!['Converted','Not interested','Opted out'].includes(x.status));
+const fu=S.calls.filter(x=>x.followup&&x.followup<=t&&!x.fdone&&inDashRange(x.date));
+const ofu=S.outreach.filter(x=>x.followup&&x.followup<=t&&!['Converted','Not interested','Opted out'].includes(x.status)&&inDashRange(x.followup));
 const act=S.clients.filter(x=>x.status==='Active').length;
-const pipe=S.leads.filter(x=>!['Paid','Won','Lost'].includes(x.stage));
+const pipe=S.leads.filter(x=>!['Paid','Won','Lost'].includes(x.stage)&&inDashRange(x.next||x.date));
 const val=pipe.reduce((a,x)=>a+Number(x.value||0),0);
-const pend=S.invoices.filter(x=>x.status!=='Paid'),pamt=pend.reduce((a,x)=>a+Number(x.amount||0),0),pover=pend.filter(x=>x.due&&x.due<t);
+const pend=S.clients.filter(client=>inDashRange(client.shoot)).map(client=>({client,due:Math.max(0,Number(client.budget||0)-Number(client.advance||0))})).filter(x=>x.due>0);
+const pamt=pend.reduce((a,x)=>a+x.due,0),pover=pend.filter(x=>x.client.due&&x.client.due<t);
 const wl={};open.forEach(x=>{const a=x.assignee||'Unassigned';wl[a]=(wl[a]||0)+1});
-const shoots=S.clients.filter(x=>x.shoot&&x.shoot>=t).sort((a,b)=>a.shoot.localeCompare(b.shoot)).slice(0,5);
+const shoots=S.clients.filter(x=>x.shoot&&x.shoot>=t&&inDashRange(x.shoot)).sort((a,b)=>a.shoot.localeCompare(b.shoot)).slice(0,5);
 const tl=a=>a.length?a.map(x=>`<div class="it"><div>${esc(x.title)}<small>${esc(x.client||'Team task')} · ${esc(x.assignee||'Unassigned')}${x.due<t?' · due '+fmt(x.due):''}</small></div><span class="tg ${x.priority==='High'?'bad':''}">${esc(x.status)}</span></div>`).join(''):'<div class="emp">All clear.</div>';
 return`<div class="dash-head"><div><h1>Good ${new Date().getHours()<12?'morning':new Date().getHours()<17?'afternoon':'evening'}</h1><p class="sub" style="margin:4px 0 0">${new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'})} · ${esc(accountData().brandName||'Your workspace')}</p><div class="sync-note" id="sync-note">Live workspace data · auto-refresh every 30 seconds</div></div><div class="dash-actions"><button class="btn" data-refresh-dashboard="1">↻ Refresh data</button><button class="btn p" data-nav="tasks">+ Add task</button></div></div>
-<div class="grid"><div class="st"><b>${due.length}</b><span>Tasks due today</span></div><div class="st ${over.length?'bad':''}"><b>${over.length}</b><span>Overdue tasks</span></div><div class="st ${fu.length?'bad':''}"><b>${fu.length}</b><span>Follow-up calls due</span></div><div class="st ${ofu.length?'bad':''}"><b>${ofu.length}</b><span>WhatsApp follow-ups due</span></div><div class="st"><b>${act}</b><span>Active clients</span></div><div class="st"><b>${pipe.length}</b><span>Open leads · ₹${val.toLocaleString('en-IN')}</span></div><div class="st ${pover.length?'bad':''}"><b>₹${pamt.toLocaleString('en-IN')}</b><span>Payments pending${pover.length?' · '+pover.length+' overdue':''}</span></div></div>
+<div class="dash-filter pn"><div><b>Overview period</b><small>Filter date-based activity</small></div><select id="dash-range"><option value="today"${dashboardRange==='today'?' selected':''}>Today</option><option value="yesterday"${dashboardRange==='yesterday'?' selected':''}>Yesterday</option><option value="7d"${dashboardRange==='7d'?' selected':''}>Last 7 days</option><option value="15d"${dashboardRange==='15d'?' selected':''}>Last 15 days</option><option value="month"${dashboardRange==='month'?' selected':''}>This month</option><option value="custom"${dashboardRange==='custom'?' selected':''}>Custom date</option></select><input type="date" id="dash-from" value="${dashboardFrom}" ${dashboardRange==='custom'?'':'hidden'}><input type="date" id="dash-to" value="${dashboardTo}" ${dashboardRange==='custom'?'':'hidden'}></div>
+<div class="grid"><button class="st metric-link" data-nav="tasks"><b>${due.length}</b><span>Tasks due today · View</span></button><button class="st ${over.length?'bad':''} metric-link" data-nav="tasks"><b>${over.length}</b><span>Overdue tasks · View</span></button><div class="st ${fu.length?'bad':''}"><b>${fu.length}</b><span>Follow-up calls due</span></div><div class="st ${ofu.length?'bad':''}"><b>${ofu.length}</b><span>WhatsApp follow-ups due</span></div><button class="st metric-link" data-nav="clients"><b>${act}</b><span>Active clients · View</span></button><button class="st metric-link" data-nav="leads"><b>${pipe.length}</b><span>Open leads · ₹${val.toLocaleString('en-IN')} · View</span></button><button class="st ${pover.length?'bad':''} metric-link" data-nav="clients"><b>₹${pamt.toLocaleString('en-IN')}</b><span>Client payments pending · View</span></button></div>
 <div class="analytics-grid">
-<div class="chart-card"><div class="chart-head"><div><h2>Lead pipeline</h2><p>Current lead distribution by stage</p></div><span class="chart-tag">${S.leads.length} total leads</span></div>
+<div class="chart-card"><div class="chart-head"><div><h2>Lead pipeline</h2><p>Current lead distribution by stage</p></div><div class="chart-actions"><span class="chart-tag">${S.leads.length} total leads</span><button class="btn s" data-nav="leads">View leads</button></div></div>
 ${(()=>{const stages=['New','Contacted','Qualified','Proposal','Negotiation','Won','Lost'];const counts=stages.map(k=>S.leads.filter(x=>(x.stage||'New').toLowerCase()===k.toLowerCase()).length);const max=Math.max(1,...counts);return S.leads.length?`<div class="bar-chart">${stages.map((k,i)=>`<div class="bar-line"><span>${k}</span><div class="bar-track"><div class="bar-fill" style="width:${counts[i]/max*100}%"></div></div><b class="bar-num">${counts[i]}</b></div>`).join('')}</div>`:'<div class="empty-chart">Your lead pipeline chart will appear when you add leads.</div>'})()}
 </div>
-<div class="chart-card"><div class="chart-head"><div><h2>Payment overview</h2><p>Invoice collection status</p></div><span class="chart-tag">₹${pamt.toLocaleString('en-IN')} pending</span></div>
-${(()=>{const paid=S.invoices.filter(x=>x.status==='Paid').reduce((a,x)=>a+Number(x.amount||0),0);const pending=pamt;const total=paid+pending;const pct=total?Math.round(paid/total*100):0;return total?`<div class="donut-wrap"><div class="donut" style="background:conic-gradient(#1769aa 0 ${pct}%,#eaf0f6 ${pct}% 100%)"><div class="donut-center">${pct}%<small>collected</small></div></div><div class="legend"><div class="legend-row"><i class="legend-dot" style="background:#1769aa"></i><span>Paid<br><b>₹${paid.toLocaleString('en-IN')}</b></span></div><div class="legend-row"><i class="legend-dot" style="background:#eaf0f6"></i><span>Pending<br><b>₹${pending.toLocaleString('en-IN')}</b></span></div></div></div>`:'<div class="empty-chart">Payment chart will appear when invoices are added.</div>'})()}
+<div class="chart-card"><div class="chart-head"><div><h2>Payment overview</h2><p>Client payment status</p></div><div class="chart-actions"><span class="chart-tag">₹${pamt.toLocaleString('en-IN')} pending</span><button class="btn s" data-nav="clients">View clients</button></div></div>
+${(()=>{const paid=S.clients.filter(x=>inDashRange(x.shoot)).reduce((a,x)=>a+Math.min(Number(x.budget||0),Number(x.advance||0)),0);const pending=pamt;const total=paid+pending;const pct=total?Math.round(paid/total*100):0;return total?`<div class="donut-wrap"><div class="donut" style="background:conic-gradient(#1769aa 0 ${pct}%,#eaf0f6 ${pct}% 100%)"><div class="donut-center">${pct}%<small>collected</small></div></div><div class="legend"><div class="legend-row"><i class="legend-dot" style="background:#1769aa"></i><span>Paid<br><b>₹${paid.toLocaleString('en-IN')}</b></span></div><div class="legend-row"><i class="legend-dot" style="background:#eaf0f6"></i><span>Pending<br><b>₹${pending.toLocaleString('en-IN')}</b></span></div></div></div>`:'<div class="empty-chart">Payment chart will appear when invoices are added.</div>'})()}
 </div></div>
 <div class="two"><div class="pn"><h2>Due today</h2>${tl(due)}</div><div class="pn"><h2>Overdue</h2>${tl(over)}</div>
 <div class="pn"><h2>Calls to make</h2>${fu.length?fu.map(x=>`<div class="it"><div>${esc(x.client||'Unknown client')}<small>${esc(x.notes||'').slice(0,70)} · ${fmt(x.followup)}</small></div><button class="btn s" data-fdone="${x.id}">Mark done</button></div>`).join(''):'<div class="emp">No follow-ups pending.</div>'}</div>
 <div class="pn"><h2>WhatsApp follow-ups</h2>${ofu.length?ofu.map(x=>`<div class="it"><div>${esc(x.name||'No name')}<small>${esc(x.business||'')} · ${fmt(x.followup)}</small></div><button class="btn s" data-edit-outreach="${x.id}">Open</button></div>`).join(''):'<div class="emp">No WhatsApp follow-ups due.</div>'}</div>
-<div class="pn"><h2>Upcoming shoots</h2>${shoots.length?shoots.map(x=>{const rem=Math.max(0,Number(x.budget||0)-Number(x.advance||0));return`<div class="it"><div>${esc(x.name)}<small>${fmt(x.shoot)} · ${esc(x.location||'Location not set')}${x.crew?' · '+x.crew+' team':''}</small></div><span class="tg ${rem?'warn':''}">${!x.budget?'No amount':rem?'₹'+rem.toLocaleString('en-IN')+' due':'Paid'}</span></div>`}).join(''):'<div class="emp">No upcoming shoots. Add a shoot date in Clients.</div>'}</div>
-<div class="pn"><h2>Team overview</h2>${Object.keys(Object.assign({},...S.team.map(t=>({[t.name]:1})),wl)).map(a=>`<div class="it"><div>${esc(a)}<small>${S.leads.filter(x=>x.owner===a).length} leads · ${S.clients.filter(x=>x.owner===a).length} clients</small></div><span class="tg">${wl[a]||0} open tasks</span></div>`).join('')||'<div class="emp">Add your team in the Team tab.</div>'}</div>
-<div class="pn"><h2>Payments to collect</h2>${pend.length?pend.map(x=>`<div class="it"><div>${esc(x.client||'No client')}<small>${esc(x.no||'')} · due ${fmt(x.due)}</small></div><span class="tg ${x.due&&x.due<t?'bad':''}">₹${Number(x.amount||0).toLocaleString('en-IN')}</span></div>`).join(''):'<div class="emp">No pending payments.</div>'}</div>
-<div class="pn"><h2>Latest team updates</h2>${S.updates.slice(0,4).map(x=>`<div class="it"><div>${esc(x.member)}<small>${esc(x.done||'').slice(0,90)}</small></div><small>${fmt(x.date)}</small></div>`).join('')||'<div class="emp">No updates logged yet.</div>'}</div></div>`}
+<div class="pn"><div class="panel-heading"><h2>Upcoming shoots</h2><button class="btn s" data-nav="clients">View all</button></div>${shoots.length?shoots.map(x=>{const rem=Math.max(0,Number(x.budget||0)-Number(x.advance||0));return`<div class="it"><div>${esc(x.name)}<small>${fmt(x.shoot)} · ${esc(x.location||'Location not set')}${x.crew?' · '+x.crew+' team':''}</small></div><span class="tg ${rem?'warn':''}">${!x.budget?'No amount':rem?'₹'+rem.toLocaleString('en-IN')+' due':'Paid'}</span></div>`}).join(''):'<div class="emp">No upcoming shoots. Add a shoot date in Clients.</div>'}</div>
+<div class="pn"><div class="panel-heading"><h2>Team overview</h2><button class="btn s" data-nav="team">View all</button></div>${Object.keys(Object.assign({},...S.team.map(t=>({[t.name]:1})),wl)).map(a=>`<div class="it"><div>${esc(a)}<small>${S.leads.filter(x=>x.owner===a).length} leads · ${S.clients.filter(x=>x.owner===a).length} clients</small></div><span class="tg">${wl[a]||0} open tasks</span></div>`).join('')||'<div class="emp">Add your team in the Team tab.</div>'}</div>
+<div class="pn"><h2>Payments to collect</h2>${pend.length?pend.map(x=>`<div class="it"><div>${esc(x.client.name||'No client')}<small>${esc(x.client.ptype||'One-time')} · ${x.client.phone?esc(x.client.phone):'No phone'}</small></div><button class="btn s" data-client-open="${x.client.id}">₹${x.due.toLocaleString('en-IN')} due · View</button></div>`).join(''):'<div class="emp">No pending client payments.</div>'}</div>
+<div class="pn"><h2>Complaints & service issues</h2>${S.complaints.filter(x=>!['Resolved','Closed'].includes(x.status)).slice(0,5).map(x=>`<div class="it"><div>${esc(x.client||'Client')}<small>${esc(x.category||'Issue')} · ${fmt(x.date)} · ${esc(x.details||'').slice(0,65)}</small></div><button class="btn s" data-nav="complaints">${esc(x.status||'Open')}</button></div>`).join('')||'<div class="emp">No open complaints. Great work!</div>'}</div>
+<div class="pn help-card"><h2>Need a hand?</h2><p class="sub">Quick guidance for using your workspace.</p><button class="btn p" data-help="1">Open help & shortcuts</button></div>
+<div class="pn"><div class="panel-heading"><h2>Latest team updates</h2><button class="btn s" data-nav="updates">View all</button></div>${S.updates.slice(0,4).map(x=>`<div class="it"><div>${esc(x.member)}<small>${esc(x.done||'').slice(0,90)}</small></div><small>${fmt(x.date)}</small></div>`).join('')||'<div class="emp">No updates logged yet.</div>'}</div></div>`}
 /* ===== ACCOUNT / BRAND PROFILE ===== */
 let accountLogoDraft='';
 function defaultServices(){return [{category:'Engagement',name:'Traditional photography',price:6000},{category:'Engagement',name:'Traditional videography',price:5000},{category:'Engagement',name:'Candid photography',price:10000},{category:'Haldi',name:'Traditional photography',price:3500},{category:'Haldi',name:'Traditional videography',price:3500},{category:'Wedding',name:'Traditional photography',price:6000},{category:'Wedding',name:'Traditional videography',price:10000},{category:'Wedding',name:'Cinematic video',price:15000},{category:'Wedding',name:'Candid photography',price:10000},{category:'Wedding',name:'Drone coverage',price:10000},{category:'Albums & storage',name:'Album 25 pages',price:5000},{category:'Albums & storage',name:'Album 30 pages',price:6000},{category:'Albums & storage',name:'Album 35 pages',price:7000},{category:'Albums & storage',name:'Album 40 pages',price:8000},{category:'Albums & storage',name:'Pendrive 32 GB',price:600},{category:'Albums & storage',name:'Pendrive 64 GB',price:800},{category:'Deliverables',name:'Reel',price:1000},{category:'Deliverables',name:'Photo frame',price:1000}]};
@@ -288,7 +296,7 @@ const ok=await save();if(ok){flash('Account, bank details and document templates
 }
 function persistServices(a){if(S.accounts.length)S.accounts[0]=Object.assign({},S.accounts[0],{services:a.services});else S.accounts.unshift(Object.assign({id:uid()},a,{services:a.services}));save();flash('Service price list saved');render()}
 function pageLabel(k){return ({dashboard:'Home dashboard',quote:'Quotation builder',account:'Business profile & settings',reports:'Outreach reports',outreach:'WhatsApp outreach',templates:'Message templates'})[k]||M[k]?.t||k;}
-function setView(k,push=true){if(!ORDER.includes(k))k='dashboard';view=k;term='';mem='';tab='';if(push&&location.hash!=='#'+k)history.pushState({view:k},'', '#'+k);render();window.scrollTo({top:0,behavior:'smooth'});}
+function setView(k,push=true){if(!ORDER.includes(k))k='dashboard';view=k;term='';mem='';tab='';listStatus='';if(push&&location.hash!=='#'+k)history.pushState({view:k},'', '#'+k);render();window.scrollTo({top:0,behavior:'smooth'});}
 window.addEventListener('hashchange',()=>{if(!tok)return;const k=location.hash.replace(/^#/, '');if(ORDER.includes(k)&&k!==view){view=k;term='';mem='';tab='';render();}});
 function render(){
 document.querySelectorAll('.row-menu[data-row-menu]').forEach(x=>{if(x.parentElement===document.body)x.remove();});
@@ -303,9 +311,9 @@ const label=k=>({dashboard:'Overview',quote:'Quotation builder',account:'Busines
 const glyph={dashboard:'⌂',leads:'◎',clients:'♙',calls:'◷',tasks:'✓',updates:'▤',quote:'▧',invoices:'₹',campaigns:'◈',outreach:'↗',templates:'▧',reports:'▥',team:'♧',complaints:'⚑',account:'⚙'};
 document.getElementById('nav').innerHTML=
  `<div class="sidebar-brand"><div class="brand-mark">S</div><div class="brand-copy"><b>Studio CRM</b><small>BUSINESS OS</small></div><span class="brand-version">PRO</span></div>
- <div class="workspace-switch"><span class="workspace-avatar">${esc((workspaceList[0]?.name||'B').slice(0,1).toUpperCase())}</span><div><small>WORKSPACE</small><b>${esc(workspaceList[0]?.name||'Your business')}</b></div><span class="workspace-chevron">⌄</span></div>
+ <button type="button" class="workspace-switch" data-nav="account"><span class="workspace-avatar">${esc((workspaceList[0]?.name||'B').slice(0,1).toUpperCase())}</span><div><small>WORKSPACE</small><b>${esc(workspaceList[0]?.name||'Your business')}</b></div><span class="workspace-chevron">⌄</span></button>
  <div class="nav-scroll">${groups.map(g=>`<div class="nav-group"><div class="nav-group-title">${g.title}</div>${g.items.map(k=>{const count=Array.isArray(S[k])?S[k].length:'';return `<button class="n${k===view?' on':''}" data-nav="${k}"><span class="nav-icon">${glyph[k]||'•'}</span><span class="nav-label">${label(k)}</span>${k===view?'<span class="nav-active-dot"></span>':''}</button>`}).join('')}</div>`).join('')}</div>
- <div class="sidebar-bottom"><div class="sidebar-help"><span class="help-icon">?</span><div><b>Need a hand?</b><small>Explore your workspace</small></div></div>
+ <div class="sidebar-bottom"><button type="button" class="sidebar-help" data-help="1"><span class="help-icon">?</span><div><b>Need a hand?</b><small>Explore your workspace</small></div></button>
  <div class="sidebar-user"><div class="user-avatar">U</div><div class="user-meta"><b>Workspace user</b><small>${esc(workspaceRole||'Member')}</small></div><button class="user-menu" data-nav="account" aria-label="Account settings">···</button></div>
  <div class="sidebar-tools"><button class="btn s" data-backup="1">↓ Backup</button><button class="btn s" data-logout="1">Log out</button><label class="btn s restore-btn">Restore<input type="file" id="rst" accept=".json" hidden></label></div></div>`;
 const content=view==='dashboard'?dash():view==='quote'?quoteUI():view==='account'?accountUI():view==='reports'?outreachReports():list(view);
@@ -319,11 +327,11 @@ const m=M[view],r0=id?S[view].find(x=>x.id===id):(pre||{}),r=view==='tasks'&&!r0
 const inp=f=>{const v=r[f[0]]!=null?r[f[0]]:(view==='invoices'&&f[0]==='no'?nextInv():f[2]==='date'&&view!=='tasks'&&f[0]!=='followup'&&f[0]!=='next'?today():'');
 let h;
 if(f[2]==='area')h=`<textarea name="${f[0]}" rows="3">${esc(v)}</textarea>`;
-else if(f[2]==='client'||f[2]==='member'){const L=(f[2]==='client'?S.clients.concat(view==='calls'?S.leads:[]):S.team).map(c=>c.name);if(v&&!L.includes(v))L.push(v);h=`<select name="${f[0]}"><option value="">Select ${f[2]==='client'?'client':'team member'}</option>${L.map(n=>`<option${n===v?' selected':''}>${esc(n)}</option>`).join('')}</select>`}
+else if(f[2]==='client'||f[2]==='member'){const L=(f[2]==='client'?S.clients.concat((view==='calls'||view==='tasks')?S.leads:[]):S.team).map(c=>c.name);if(v&&!L.includes(v))L.push(v);h=`<select name="${f[0]}"><option value="">Select ${f[2]==='client'?'client':'team member'}</option>${L.map(n=>`<option${n===v?' selected':''}>${esc(n)}</option>`).join('')}</select>`}
 else if(Array.isArray(f[2]))h=`<select name="${f[0]}">${(f[2].includes(v)||!v?f[2]:f[2].concat(v)).map(o=>`<option${o===(v||f[2][0])?' selected':''}>${o}</option>`).join('')}</select>`;
 else h=`<input name="${f[0]}" type="${f[2]}" value="${esc(v)}">`;
 const w=view==='clients'&&['wpackage','shoot','crew','location','extra'].includes(f[0]),c=view==='tasks'&&f[0]==='client';
-return`<div${w||c?` class="${w?'wd':'cd'}"${(w&&(r.ctype||'Wedding')!=='Wedding')||(c&&kindOf(r)!=='Client task')?' hidden':''}`:''}><label>${f[1]}</label>${h}</div>`};
+return`<div${w||c?` class="${w?'wd':'cd'}"${(w&&(r.ctype||'Wedding')!=='Wedding')||(c&&!['Client task','Lead task'].includes(kindOf(r)))?' hidden':''}`:''}><label>${f[1]}</label>${h}</div>`};
 document.getElementById('modal').innerHTML=`<div class="ov"><div class="md" role="dialog" aria-label="${m.t}"><h2>${id?'Edit':'Add'} · ${m.t}</h2><div id="ff">${m.f.filter(f=>!['cpl','rem','wdinfo'].includes(f[2])).map(inp).join('')}</div>${view==='clients'&&id?`<section class="pn" style="margin-top:12px;padding:12px"><b>Interaction history</b>${(r.interactions||[]).map(x=>`<div class="it"><span>${esc(x.type)}<small>${esc(x.date)} · ${esc(x.note)}</small></span></div>`).join('')||'<p class="emp">No interactions recorded.</p>'}</section>`:''}<div id="er" style="color:var(--bad);margin-top:8px"></div><div class="ac"><button class="btn" data-close="1">Cancel</button>${view==='invoices'?`<button class="btn" data-invoice-download="1">Download PDF</button><button class="btn" data-invoice-wa="1">Send on WhatsApp</button><button class="btn p" data-invoice-save="${id||''}">Save Invoice</button>`:`<button class="btn p" data-save="${id||''}">Save</button>`}</div></div></div>`;
 const f=document.querySelector('#ff input,#ff select');if(f)f.focus()}
 const close=()=>document.getElementById('modal').innerHTML='';
@@ -339,9 +347,12 @@ document.addEventListener('click',e=>{
 });
 window.addEventListener('resize',()=>{document.querySelectorAll('.row-menu').forEach(x=>x.hidden=true);document.querySelectorAll('.row-more').forEach(x=>x.setAttribute('aria-expanded','false'));});
 window.addEventListener('scroll',()=>{document.querySelectorAll('.row-menu').forEach(x=>x.hidden=true);document.querySelectorAll('.row-more').forEach(x=>x.setAttribute('aria-expanded','false'));},true);
-document.addEventListener('click',e=>{
+document.addEventListener('click',async e=>{
 const b=e.target.closest('button');if(!b)return;const d=b.dataset;
 if(b.closest('.row-menu')){const rm=b.closest('.row-menu');rm.hidden=true;rm.style.visibility='';document.querySelectorAll('.row-more').forEach(x=>x.setAttribute('aria-expanded','false'));}
+if(d.clientOpen){clientProfile(d.clientOpen);return}
+if(d.help){document.getElementById('modal').innerHTML=`<div class="ov"><div class="md help-modal"><div class="c360hero"><div><h2>Workspace help</h2><p>Quick ways to manage your business</p></div><button class="btn" data-close="1">← Back</button></div><div class="help-grid"><div><b>Leads</b><p>Double-click a lead to open its complete workspace, log calls, prepare WhatsApp messages or transfer it to Clients.</p></div><div><b>Clients & payments</b><p>Keep package amount and received payment updated in the Client record. Dashboard payment summaries use client balances.</p></div><div><b>Tasks</b><p>Mark a task Done to automatically create a Daily Update entry.</p></div><div><b>Filters</b><p>Use date and status filters on each list. Use the Overview period selector for dashboard activity.</p></div><div><b>Invoices</b><p>Link invoices to clients by their name. Payment information is synced when there is one matching invoice.</p></div><div><b>Workspace</b><p>Use the workspace selector to open Business Settings and manage your business identity.</p></div></div></div></div>`;return}
+if(d.leadOpen){leadProfile(d.leadOpen);return}
 if(d.more){
  const menu=document.querySelector(`[data-row-menu="${CSS.escape(d.more)}"]`);
  document.querySelectorAll('.row-menu').forEach(x=>{if(x!==menu)x.hidden=true});
@@ -373,13 +384,14 @@ if(d.more){
  }
  return;
 }
+if(d.leadOpen){leadProfile(d.leadOpen);return}
 if(d.leadWa){openWhatsAppComposer('lead',d.leadWa);return}
-if(d.nav){setView(d.nav)}
+if(d.nav){close();setView(d.nav)}
 else if(d.refreshDashboard){(async()=>{const btn=b;btn.disabled=true;btn.textContent='Refreshing…';try{if(await load()){render();const n=document.getElementById('sync-note');if(n)n.textContent='Updated just now · auto-refresh every 30 seconds'}else flash('Could not refresh workspace data.',1)}catch(err){flash(err.message||'Could not refresh data.',1)}finally{if(btn.isConnected){btn.disabled=false;btn.textContent='↻ Refresh data'}}})()}
 else if(d.add)form(null,view==='tasks'&&tab?{tfor:tab}:null);
-else if(d.edit)form(d.edit);
+else if(d.edit){if(b.dataset.kind)view=b.dataset.kind;form(d.edit);}
 else if(d.editOutreach){setView('outreach');form(d.editOutreach)}
-else if(d.close)close();
+else if(d.close){pendingDelete=null;close();}
 else if(d.invoiceDownload||d.invoiceSave!==undefined||d.invoiceWa){
 (async()=>{
 const o={};document.querySelectorAll('#ff [name]').forEach(i=>o[i.name]=i.value.trim());
@@ -391,8 +403,19 @@ if(!o.amount||Number(o.amount)<=0){document.getElementById('er').textContent='Pl
 let existing=d.invoiceSave?S.invoices.find(x=>x.id===d.invoiceSave):null;
 if(!existing&&d.invoiceDownload){existing=S.invoices.find(x=>x.no===o.no)}
 if(!existing){o.id=uid();S.invoices.unshift(o)}else Object.assign(existing,o);
-const saved=await save();if(!saved)return;
 const record=existing||S.invoices[0];
+record.bal=Math.max(0,Number(record.amount||0)-Number(record.advance||0));
+record.status=record.bal===0?'Paid':Number(record.advance||0)>0?'Partly paid':'Pending';
+const linkedClient=S.clients.find(c=>String(c.name||'').trim().toLowerCase()===String(record.client||'').trim().toLowerCase());
+if(linkedClient){
+ record.clientId=linkedClient.id;
+ if(!record.paymentType)record.paymentType=linkedClient.ptype||'One-time';
+ linkedClient.budget=Number(record.amount||0);
+ linkedClient.advance=Number(record.advance||0);
+ linkedClient.remaining=record.bal;
+ linkedClient.ptype=record.paymentType;
+}
+const saved=await save();if(!saved)return;
 close();render();
 if(d.invoiceDownload){ipdf(record.id);flash('Invoice saved and PDF downloaded.')}
 else if(d.invoiceWa){iwa(record.id);flash('Invoice saved. Opening WhatsApp sharing.')}
@@ -402,12 +425,46 @@ else flash('Invoice details saved successfully.')
 else if(d.save!==undefined){
 const o={};document.querySelectorAll('#ff [name]').forEach(i=>o[i.name]=i.value.trim());
 if(view==='outreach'){if(!String(o.phone||'').replace(/\D/g,'')||String(o.phone||'').replace(/\D/g,'').length<10){document.getElementById('er').textContent='Please enter a valid WhatsApp phone number. Contact name is optional.';return}}else if(!o[M[view].f[0][0]]){document.getElementById('er').textContent='Please fill in “'+M[view].f[0][1]+'”.';return}
-if(view==='tasks'&&o.tfor!=='Client task')o.client='';
+if(view==='tasks'&&o.tfor==='Team task')o.client='';
 if(view==='invoices'&&!o.amount){const sm=Math.round(parseItems(o.items).reduce((a,x)=>a+x.amt,0));if(sm)o.amount=String(sm)}
-if(view==='tasks'&&o.tfor==='Client task'&&!o.client){document.getElementById('er').textContent='Please select the client for this client task.';return}
-if(d.save)Object.assign(S[view].find(x=>x.id===d.save),o);else S[view].unshift(Object.assign({id:uid()},o));
-save();close();render()}
-else if(d.del){if(d.sure){S[view]=S[view].filter(x=>x.id!==d.del);save();render()}else{b.dataset.sure=1;b.textContent='Sure?'}}
+if(view==='tasks'&&o.tfor!=='Team task'&&!o.client){document.getElementById('er').textContent='Please select the client for this client task.';return}
+const existing=d.save?S[view].find(x=>x.id===d.save):null;
+const wasDone=existing&&existing.status==='Done';
+if(d.save)Object.assign(existing,o);else S[view].unshift(Object.assign({id:uid()},o));
+if(view==='tasks'&&o.status==='Done'&&!wasDone){
+ S.updates.unshift({id:uid(),date:today(),member:o.assignee||workspaceRole||'Team',done:'Completed task: '+(o.title||'Task'),pending:''});
+}
+if(view==='clients'){
+ o.remaining=Math.max(0,Number(o.budget||0)-Number(o.advance||0));
+ const linked=S.invoices.filter(i=>i.clientId=== (existing?.id||'') || (String(i.client||'').trim().toLowerCase()===String(o.name||'').trim().toLowerCase()&&!i.clientId));
+ if(linked.length===1){
+  linked[0].clientId=existing.id;
+  linked[0].amount=Number(o.budget||0);
+  linked[0].advance=Number(o.advance||0);
+  linked[0].bal=Math.max(0,Number(o.budget||0)-Number(o.advance||0));
+  linked[0].status=linked[0].bal===0?'Paid':linked[0].advance>0?'Partly paid':'Pending';
+  linked[0].paymentType=o.ptype||'One-time';
+ }
+}
+if(view==='invoices'){
+ const inv=d.save?S.invoices.find(x=>x.id===d.save):S.invoices[0];
+ const c=S.clients.find(x=>String(x.name||'').trim().toLowerCase()===String(o.client||'').trim().toLowerCase());
+ if(c){inv.clientId=c.id;if(!o.paymentType)inv.paymentType=c.ptype||'One-time';}
+ inv.bal=Math.max(0,Number(inv.amount||0)-Number(inv.advance||0));
+ inv.status=inv.bal===0?'Paid':Number(inv.advance||0)>0?'Partly paid':'Pending';
+ if(c){c.budget=Number(inv.amount||0);c.advance=Number(inv.advance||0);c.remaining=inv.bal;c.ptype=inv.paymentType||c.ptype||'One-time';}
+}
+await save();close();render()}
+else if(d.del){
+ pendingDelete={kind:view,id:d.del};
+ document.getElementById('modal').innerHTML=`<div class="ov"><div class="md confirm-delete" role="dialog" aria-modal="true"><div class="confirm-icon">!</div><h2>Delete this ${esc(M[view]?.t||'record')}?</h2><p class="sub">This action cannot be undone. The selected record will be removed from this workspace.</p><div class="ac"><button class="btn" data-close="1">Cancel</button><button class="btn danger-solid" data-confirm-delete="1">Yes, delete</button></div></div></div>`;
+}
+else if(d.confirmDelete){
+ if(!pendingDelete)return;
+ const {kind,id}=pendingDelete;pendingDelete=null;
+ S[kind]=S[kind].filter(x=>x.id!==id);
+ close();await save();render();
+}
 else if(d.move){const l=S.leads.find(x=>x.id===d.move);
 const cid=uid();S.clients.unshift({id:cid,name:l.name,person:'',phone:l.phone||'',email:'',service:'',ptype:'One-time',budget:l.value||'',owner:l.owner||'',status:'Active'});
 l.moved=1;
@@ -419,9 +476,26 @@ else if(d.ipdf)ipdf(d.ipdf);else if(d.iwa)iwa(d.iwa);else if(d.outreachWa)openOu
 else if(d.outreachTemplate){dl('\ufeffName (optional),Business,Phone,Source,Status,Assigned to,Follow-up date,Conversation history,Internal notes\n,ABC Studio,919876543210,Instagram profile,Not contacted,,2026-12-20,,Interested in social media services\n','whatsapp-outreach-template.csv','text/csv')}else if(d.reportCsv){const a=S.outreach,headers=['Contact','Business','Phone','Source','Status','Assigned to','Follow-up date','Conversation history'];const q=x=>'"'+String(x==null?'':x).replace(/"/g,'""')+'"';const data=[headers.map(q).join(','),...a.map(x=>[x.name,x.business,x.phone,x.source,x.status,x.owner,x.followup,x.conversation].map(q).join(','))].join('\n');dl('\ufeff'+data,'outreach-performance-'+today()+'.csv','text/csv')}else if(d.backup)dl(JSON.stringify(S),'agency-crm-backup-'+today()+'.json','application/json')});
 document.addEventListener('change',e=>{
 if(e.target.id==='wa-template-select'){const chosen=S.templates.find(x=>x.id===e.target.value);if(chosen){const p=document.querySelector('[data-wa-send]'),kind=p?.dataset.waKind,id=p?.dataset.waSend,contact=(kind==='lead'?S.leads:S.outreach).find(x=>x.id===id)||{};const msg=String(chosen.body||'').replaceAll('{name}',contact.name||'').replaceAll('{business}',contact.business||'your business');const ta=document.getElementById('wa-message-text');if(ta)ta.value=msg;const cc=document.getElementById('wa-char-count');if(cc)cc.textContent=msg.length+' characters';}}
-const t=e.target;if(t.name==='ctype')document.querySelectorAll('#ff .wd').forEach(x=>x.hidden=t.value!=='Wedding');if(t.name==='tfor')document.querySelectorAll('#ff .cd').forEach(x=>x.hidden=t.value!=='Client task');if(t.id==='memf'){mem=t.value;document.getElementById('tb').innerHTML=rows(view);return}if(t.id==='outreach-template-filter'){outreachTemplateFilter=t.value;return}if(t.id==='due-filter'){document.getElementById('tb').innerHTML=rows(view);return}if(t.id==='xl'&&t.files[0]){importLeads(t.files[0]);t.value='';return}if(t.id==='xl-outreach'&&t.files[0]){importOutreachExcel(t.files[0]);t.value='';return}
-if(t.dataset.q){S[view].find(x=>x.id===t.dataset.q)[M[view].q]=t.value;save();render()}
+const t=e.target;if(t.id==='dash-range'){dashboardRange=t.value;render();return}
+if(t.id==='dash-from'){dashboardFrom=t.value;render();return}
+if(t.id==='dash-to'){dashboardTo=t.value;render();return}
+if(t.id==='list-from'){listDateFrom=t.value;const tb=document.getElementById('tb');if(tb)tb.innerHTML=rows(view);return}
+if(t.id==='list-to'){listDateTo=t.value;const tb=document.getElementById('tb');if(tb)tb.innerHTML=rows(view);return}
+if(t.id==='list-status'){listStatus=t.value;const tb=document.getElementById('tb');if(tb)tb.innerHTML=rows(view);return}
+if(t.name==='ctype')document.querySelectorAll('#ff .wd').forEach(x=>x.hidden=t.value!=='Wedding');if(t.name==='tfor')document.querySelectorAll('#ff .cd').forEach(x=>x.hidden===undefined?null:x.hidden=t.value==='Team task');if(t.id==='memf'){mem=t.value;document.getElementById('tb').innerHTML=rows(view);return}if(t.id==='outreach-template-filter'){outreachTemplateFilter=t.value;return}if(t.id==='due-filter'){document.getElementById('tb').innerHTML=rows(view);return}if(t.id==='xl'&&t.files[0]){importLeads(t.files[0]);t.value='';return}if(t.id==='xl-outreach'&&t.files[0]){importOutreachExcel(t.files[0]);t.value='';return}
+if(t.dataset.q){
+ const rec=S[view].find(x=>x.id===t.dataset.q),oldStatus=rec?.[M[view].q];
+ if(rec){rec[M[view].q]=t.value;
+  if(view==='tasks'&&t.value==='Done'&&oldStatus!=='Done')S.updates.unshift({id:uid(),date:today(),member:rec.assignee||workspaceRole||'Team',done:'Completed task: '+(rec.title||'Task'),pending:''});
+ }
+ save();render()
+}
 if(t.id==='rst'&&t.files[0]){const r=new FileReader();r.onload=()=>{try{Object.assign(S,JSON.parse(r.result));save();render()}catch(x){}};r.readAsText(t.files[0])}});
+document.addEventListener('dblclick',e=>{
+ const tr=e.target.closest('#tb tr');if(!tr)return;
+ const id=tr.querySelector('[data-edit]')?.dataset.edit;if(!id)return;
+ if(view==='leads')leadProfile(id);else if(view==='clients')clientProfile(id);
+});
 document.addEventListener('input',e=>{if(e.target.id==='srch'){term=e.target.value;document.getElementById('tb').innerHTML=rows(view)}});
 function tpl(){dl('\ufeffName,Phone,Source,Amount,Handled by,Next action date,Stage\nSharma Traders,9876543210,Instagram,15000,Abhishek,2026-12-20,New\n','leads-template.csv','text/csv')}
 function toDate(v){v=String(v||'').trim();let m=v.match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return m[1]+'-'+m[2]+'-'+m[3];m=v.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})$/);if(!m)return '';return(m[3].length==2?'20'+m[3]:m[3])+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0')}
@@ -682,9 +756,12 @@ const total=Number(c.budget||0),paid=Number(c.advance||0),due=Math.max(0,total-p
 const amount=prompt('Payment received now (₹). Current due: ₹'+due.toLocaleString('en-IN'));if(amount===null)return;
 const n=Number(amount);if(!Number.isFinite(n)||n<=0||n>due){flash('Enter a valid amount not greater than the due payment.',1);return}
 const method=prompt('Payment method (Cash / UPI / Bank transfer)')||'Not specified';
-const receipt={id:uid(),receiptNo:'RCT-'+Date.now().toString().slice(-7),date:today(),amount:n,method};
-c.receipts=Array.isArray(c.receipts)?c.receipts:[];c.receipts.push(receipt);c.advance=paid+n;c.remaining=Math.max(0,total-Number(c.advance));
-save();downloadReceipt(c,receipt,total);render();flash('Part payment saved and receipt generated');
+const paymentType=n>=due?'One-time':'Partly';
+const receipt={id:uid(),receiptNo:'RCT-'+Date.now().toString().slice(-7),date:today(),amount:n,method,paymentType};
+c.receipts=Array.isArray(c.receipts)?c.receipts:[];c.receipts.push(receipt);c.advance=paid+n;c.remaining=Math.max(0,total-Number(c.advance));c.ptype=c.remaining===0?'One-time':'Partly';
+const linkedInvoices=S.invoices.filter(i=>i.clientId===c.id||String(i.client||'').trim().toLowerCase()===String(c.name||'').trim().toLowerCase());
+if(linkedInvoices.length===1){const inv=linkedInvoices[0];inv.clientId=c.id;inv.amount=total;inv.advance=c.advance;inv.bal=c.remaining;inv.paymentType=c.ptype;inv.status=c.remaining===0?'Paid':'Partly paid';}
+save();downloadReceipt(c,receipt,total);render();flash('Payment saved and receipt generated');
 }
 function downloadReceipt(c,r,total){
 if(!window.jspdf?.jsPDF){flash('Receipt saved. PDF library unavailable; refresh and try again.',1);return}
@@ -799,17 +876,33 @@ d.text('Computer-generated payment receipt',right,H-32,{align:'right'});
 d.save((r.receiptNo||'Payment-Receipt')+'.pdf');
 }
 
+function leadProfile(id){
+ const l=S.leads.find(x=>x.id===id);if(!l)return;
+ const calls=S.calls.filter(x=>String(x.client||'').trim().toLowerCase()===String(l.name||'').trim().toLowerCase());
+ const tasks=S.tasks.filter(x=>String(x.client||'').trim().toLowerCase()===String(l.name||'').trim().toLowerCase());
+ const linkedClient=S.clients.find(x=>String(x.name||'').trim().toLowerCase()===String(l.name||'').trim().toLowerCase());
+ const leadInvoices=S.invoices.filter(x=>x.clientId===linkedClient?.id||String(x.client||'').trim().toLowerCase()===String(l.name||'').trim().toLowerCase());
+ const timeline=[...calls.map(x=>({date:x.date,type:'Call',note:x.notes||''})),...tasks.map(x=>({date:x.due,type:'Task · '+(x.status||''),note:x.title||''}))].sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
+ document.getElementById('modal').innerHTML=`<div class="ov"><div class="md lead360" role="dialog" aria-modal="true">
+ <div class="c360hero"><div><div class="detail-eyebrow">LEAD WORKSPACE</div><h2>${esc(l.name||'Unnamed lead')}</h2><p>${esc(l.stage||'New')} · ${esc(l.source||'Source not set')}</p><p>${esc(l.phone||'No phone')}${l.address?' · '+esc(l.address):''}</p></div><button class="btn" data-close="1">← Back to leads</button></div>
+ <div class="detail-actionbar"><button class="btn p" data-edit="${l.id}" data-kind="leads">Edit lead</button>${l.phone?`<a class="btn" href="tel:${String(l.phone).replace(/[^+0-9]/g,'')}">☎ Call</a><button class="btn" data-lead-wa="${l.id}">WhatsApp</button>`:''}<button class="btn" data-lcall="${l.id}">Log call</button>${!l.moved?`<button class="btn" data-move="${l.id}">Transfer to client</button>`:''}<button class="btn" data-nav="quote">Create quotation</button></div>
+ <div class="c360stats"><div class="c360stat"><small>Expected value</small><b>₹${Number(l.value||0).toLocaleString('en-IN')}</b></div><div class="c360stat"><small>Stage</small><b>${esc(l.stage||'New')}</b></div><div class="c360stat"><small>Next action</small><b>${esc(l.next||'—')}</b></div><div class="c360stat"><small>Assigned to</small><b>${esc(l.owner||'Unassigned')}</b></div></div>
+ <div class="c360grid"><section class="c360panel"><h3>Lead information</h3><div class="c360kv"><div><small>Phone</small><b>${esc(l.phone||'—')}</b></div><div><small>Location</small><b>${esc(l.address||'—')}</b></div><div><small>Source</small><b>${esc(l.source||'—')}</b></div><div><small>Handled by</small><b>${esc(l.owner||'—')}</b></div><div><small>Next action date</small><b>${esc(l.next||'—')}</b></div><div><small>Stage</small><b>${esc(l.stage||'—')}</b></div></div><p>${esc(l.note||'No notes recorded.')}</p></section>
+ <section class="c360panel"><h3>Connected records</h3><div class="detail-links"><div><b>${calls.length}</b><small>Call logs</small></div><div><b>${tasks.length}</b><small>Tasks</small></div><div><b>${linkedClient?'Yes':'No'}</b><small>Client profile</small></div><div><b>${leadInvoices.length}</b><small>Invoices</small></div></div>${linkedClient?`<button class="btn s" data-profile="${linkedClient.id}">Open client profile</button>`:''}</section>
+ <section class="c360panel" style="grid-column:1/-1"><h3>Quotations & invoices</h3>${leadInvoices.length?leadInvoices.map(x=>`<div class="it"><div><b>${esc(x.no||'Invoice')}</b><small>${esc(x.date||'')} · ₹${Number(x.amount||0).toLocaleString('en-IN')} · ${esc(x.status||'')}</small></div><button class="btn s" data-ipdf="${x.id}">PDF</button></div>`).join(''):'<div class="emp">No invoice records yet. Create a quotation or transfer this lead to a client to start billing.</div>'}</section>
+ <section class="c360panel" style="grid-column:1/-1"><h3>Activity timeline</h3>${timeline.length?timeline.map(x=>`<div class="it"><div><b>${esc(x.type)}</b><small>${esc(x.date||'Date not set')} · ${esc(x.note)}</small></div></div>`).join(''):'<div class="emp">No activity yet. Start with a call log or task.</div>'}</section></div></div></div>`;
+}
 function clientProfile(id){
  const c=S.clients.find(x=>x.id===id);if(!c)return;
  const same=v=>String(v||'').trim().toLowerCase()===String(c.name||'').trim().toLowerCase();
- const invoices=S.invoices.filter(x=>same(x.client));
+ const invoices=S.invoices.filter(x=>x.clientId===c.id||same(x.client));
  const calls=S.calls.filter(x=>same(x.client));
  const tasks=S.tasks.filter(x=>same(x.client));
  const complaints=S.complaints.filter(x=>same(x.client));
  const leads=S.leads.filter(x=>same(x.name)||same(x.client));
- const total=invoices.reduce((a,x)=>a+Number(x.amount||0),0);
- const paid=invoices.reduce((a,x)=>a+Number(x.advance||0),0);
- const due=invoices.reduce((a,x)=>a+Math.max(0,Number(x.amount||0)-Number(x.advance||0)),0);
+ const total=Number(c.budget||0);
+ const paid=Number(c.advance||0);
+ const due=Math.max(0,total-paid);
  const interactions=Array.isArray(c.interactions)?c.interactions:[];
  const timeline=[
   ...interactions.map(x=>({date:x.date,type:x.type||'Interaction',note:x.note||''})),
@@ -822,7 +915,7 @@ function clientProfile(id){
  const kv=(label,value)=>`<div><small>${label}</small><b>${esc(value||'—')}</b></div>`;
  document.getElementById('modal').innerHTML=`<div class="ov"><div class="md client360">
  <div class="c360hero"><div><div style="font-size:11px;letter-spacing:1.5px;opacity:.8">CLIENT 360° PROFILE</div><h2>${esc(c.name||'Unnamed client')}</h2><p>${esc(c.ctype||'Client')} · ${esc(c.status||'')}</p><p>${esc(c.phone||'')}${c.email?' · '+esc(c.email):''}</p></div><button class="btn" data-close="1">Close ✕</button></div>
- <div class="bar" style="margin:0 0 12px"><button class="btn p" data-edit="${c.id}">Edit client</button><button class="btn" data-calllog="${c.id}">Log call</button><button class="btn" data-interaction="${c.id}">Add interaction</button><button class="btn" data-cinv="${c.id}">Create invoice</button><button class="btn" data-receipt="${c.id}">Payment receipt</button></div>
+ <div class="bar" style="margin:0 0 12px"><button class="btn p" data-edit="${c.id}" data-kind="clients">Edit client</button><button class="btn" data-calllog="${c.id}">Log call</button><button class="btn" data-interaction="${c.id}">Add interaction</button><button class="btn" data-cinv="${c.id}">Create invoice</button><button class="btn" data-receipt="${c.id}">Payment receipt</button></div>
  <div class="c360stats"><div class="c360stat"><small>Client package</small><b>₹${Number(c.budget||0).toLocaleString('en-IN')}</b></div><div class="c360stat"><small>Invoice total</small><b>₹${total.toLocaleString('en-IN')}</b></div><div class="c360stat"><small>Received</small><b>₹${paid.toLocaleString('en-IN')}</b></div><div class="c360stat"><small>Balance due</small><b>₹${due.toLocaleString('en-IN')}</b></div></div>
  <div class="c360grid">
  <section class="c360panel"><h3>Client information</h3><div class="c360kv">${kv('Contact person',c.person)}${kv('Phone',c.phone)}${kv('Email',c.email)}${kv('Address / location',c.location)}${kv('Services',c.service)}${kv('Package',c.wpackage)}${kv('Shoot date',c.shoot)}${kv('Handled by',c.owner)}${kv('Payment type',c.ptype)}${kv('Status',c.status)}</div>${c.extra?`<p style="margin-top:12px"><b>Additional details</b><br>${esc(c.extra)}</p>`:''}</section>

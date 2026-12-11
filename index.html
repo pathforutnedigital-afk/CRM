@@ -141,9 +141,27 @@ templates:{t:'Message Templates',d:'Create reusable WhatsApp messages for first 
 const ORDER=['dashboard','outreach','templates','reports','tasks','clients','calls','updates','leads','quote','campaigns','invoices','team','complaints','account'];
 let view='dashboard',term='',mem='',tab='',outreachTemplateFilter='All';const kindOf=x=>x.tfor||(x.client?'Client task':'Team task');const vf=m=>m.f.filter(f=>!(m.h||[]).includes(f[0])&&!(m===M.tasks&&tab==='Team task'&&f[0]==='client'));
 function fmt(d){if(!d)return'';const x=new Date(d+'T00:00:00');return x.toLocaleDateString('en-IN',{day:'numeric',month:'short'})}
+// One shared calculation for every Client payment view.
+function moneyValue(value){
+ if(value===null||value===undefined||value==='')return 0;
+ if(typeof value==='number')return Number.isFinite(value)?value:0;
+ const cleaned=String(value).replace(/[₹,\s]/g,'').replace(/[^\d.-]/g,'');
+ const n=Number(cleaned);return Number.isFinite(n)?n:0;
+}
+function clientPayment(client){
+ const total=Math.max(0,moneyValue(client?.budget));
+ const paid=Math.min(total,Math.max(0,moneyValue(client?.advance)));
+ const due=Math.max(0,total-paid);
+ return {total,paid,due};
+}
+function clientPaymentTotals(clients=S.clients){
+ return clients.reduce((sum,client)=>{
+  const p=clientPayment(client);sum.total+=p.total;sum.paid+=p.paid;sum.pending+=p.due;return sum;
+ },{total:0,paid:0,pending:0});
+}
 function cell(k,f,r){
 const m=M[k],v=r[f[0]];
-if(f[2]==='rem'){const tt=k==='invoices'?r.amount:r.budget;if(!tt)return'';const d=r.status==='Paid'?0:Math.max(0,Number(tt)-Number(r.advance||0));return d?`<span class="tg warn">₹${d.toLocaleString('en-IN')}</span>`:'<span class="tg">Paid</span>'}
+if(f[2]==='rem'){const tt=k==='invoices'?moneyValue(r.amount):clientPayment(r).total;if(!tt)return'';const d=k==='invoices'?(r.status==='Paid'?0:Math.max(0,moneyValue(r.amount)-moneyValue(r.advance))):clientPayment(r).due;return d?`<span class="tg warn">₹${d.toLocaleString('en-IN')}</span>`:'<span class="tg">Paid</span>'}
 if(f[2]==='wdinfo'){const a=r.ctype==='Wedding'?[r.wpackage,r.crew?r.crew+' team members':'',r.location,r.extra]:[r.service];return esc(a.filter(Boolean).join(' · '))}
 if(f[0]==='tfor')return`<span class="tg ${kindOf(r)==='Client task'?'':'warn'}">${kindOf(r)}</span>`;
 if(f[2]==='tel'){const n=String(v||'').replace(/\D/g,'');return n?`${esc(v)} <a href="https://wa.me/${n.length===10?'91'+n:n}${k==='leads'?'?text='+encodeURIComponent('Hi '+(r.name||'')+', thanks for contacting us. How can we help you?'):''}" target="_blank" rel="noopener">WhatsApp</a>`:''}
@@ -185,7 +203,7 @@ function rows(k){
 const m=M[k],q=term.toLowerCase();
 const dateOf=x=>x.date||x.next||x.due||x.followup||x.shoot||'';
 
-const mk=(m.f.find(f=>f[2]==='member')||[])[0];const dueFilter=document.getElementById('due-filter')?.value||'';const r=S[k].filter(x=>(!q||JSON.stringify(x).toLowerCase().includes(q))&&(!listDateFrom||dateOf(x)>=listDateFrom)&&(!listDateTo||dateOf(x)<=listDateTo)&&(!listStatus||x[m.q]===listStatus)&&(!mem||!mk||x[mk]===mem)&&(k!=='tasks'||!tab||kindOf(x)===tab)&&(k!=='clients'||!dueFilter||(dueFilter==='due'?Math.max(0,Number(x.budget||0)-Number(x.advance||0))>0:Math.max(0,Number(x.budget||0)-Number(x.advance||0))===0)));
+const mk=(m.f.find(f=>f[2]==='member')||[])[0];const dueFilter=document.getElementById('due-filter')?.value||'';const r=S[k].filter(x=>(!q||JSON.stringify(x).toLowerCase().includes(q))&&(!listDateFrom||dateOf(x)>=listDateFrom)&&(!listDateTo||dateOf(x)<=listDateTo)&&(!listStatus||x[m.q]===listStatus)&&(!mem||!mk||x[mk]===mem)&&(k!=='tasks'||!tab||kindOf(x)===tab)&&(k!=='clients'||!dueFilter||(dueFilter==='due'?clientPayment(x).due>0:clientPayment(x).due===0)));
 if(!r.length)return`<tr><td colspan="${vf(m).length+(k==='calls'?2:1)}" class="emp">${S[k].length?'No matches. Try a different search.':'Nothing here yet. Click “Add new” to create your first entry.'}</td></tr>`;
 return r.map(x=>`<tr>${vf(m).map(f=>`<td class="${f[2]==='area'?'tx':''}">${cell(k,f,x)}</td>`).join('')}${k==='calls'?(()=>{const p=rowPhone(k,x);const n=String(p||'').replace(/\D/g,'');return `<td class="phone-cell">${p?`<a class="phone-number" href="tel:${String(p).replace(/[^+0-9]/g,'')}">${esc(p)}</a><a class="call-now" href="tel:${String(p).replace(/[^+0-9]/g,'')}" title="Call now">☎ Call</a>`:'<span class="phone-missing">No number on client record</span>'}</td>`})():''}<td class="actions-cell">${rowActions(k,x)}</td></tr>`).join('')}
 function openWhatsAppComposer(kind,id){
@@ -243,8 +261,9 @@ const ofu=S.outreach.filter(x=>x.followup&&x.followup<=t&&!['Converted','Not int
 const act=S.clients.filter(x=>x.status==='Active').length;
 const pipe=S.leads.filter(x=>!['Paid','Won','Lost'].includes(x.stage)&&inDashRange(x.next||x.date));
 const val=pipe.reduce((a,x)=>a+Number(x.value||0),0);
-const pend=S.clients.map(client=>({client,due:Math.max(0,Number(client.budget||0)-Number(client.advance||0))})).filter(x=>x.due>0);
-const pamt=pend.reduce((a,x)=>a+x.due,0),pover=pend.filter(x=>(x.client.paymentDue||x.client.dueDate||'')&&String(x.client.paymentDue||x.client.dueDate)<t);
+const clientMoney=clientPaymentTotals();
+const pend=S.clients.map(client=>({client,...clientPayment(client)})).filter(x=>x.due>0);
+const pamt=clientMoney.pending,pover=pend.filter(x=>(x.client.paymentDue||x.client.dueDate||'')&&String(x.client.paymentDue||x.client.dueDate)<t);
 const wl={};open.forEach(x=>{const a=x.assignee||'Unassigned';wl[a]=(wl[a]||0)+1});
 const shoots=S.clients.filter(x=>x.shoot&&x.shoot>=t&&inDashRange(x.shoot)).sort((a,b)=>a.shoot.localeCompare(b.shoot)).slice(0,5);
 const tl=a=>a.length?a.map(x=>`<div class="it"><div>${esc(x.title)}<small>${esc(x.client||'Team task')} · ${esc(x.assignee||'Unassigned')}${x.due<t?' · due '+fmt(x.due):''}</small></div><span class="tg ${x.priority==='High'?'bad':''}">${esc(x.status)}</span></div>`).join(''):'<div class="emp">All clear.</div>';
@@ -255,14 +274,14 @@ return`<div class="dash-head"><div><h1>Good ${new Date().getHours()<12?'morning'
 <div class="chart-card"><div class="chart-head"><div><h2>Lead pipeline</h2><p>Current lead distribution by stage</p></div><div class="chart-actions"><span class="chart-tag">${S.leads.length} total leads</span><button class="btn s" data-nav="leads">View leads</button></div></div>
 ${(()=>{const stages=['New','Contacted','Qualified','Proposal','Negotiation','Won','Lost'];const counts=stages.map(k=>S.leads.filter(x=>(x.stage||'New').toLowerCase()===k.toLowerCase()).length);const max=Math.max(1,...counts);return S.leads.length?`<div class="bar-chart">${stages.map((k,i)=>`<div class="bar-line"><span>${k}</span><div class="bar-track"><div class="bar-fill" style="width:${counts[i]/max*100}%"></div></div><b class="bar-num">${counts[i]}</b></div>`).join('')}</div>`:'<div class="empty-chart">Your lead pipeline chart will appear when you add leads.</div>'})()}
 </div>
-<div class="chart-card"><div class="chart-head"><div><h2>Payment overview</h2><p>Client payment status</p></div><div class="chart-actions"><span class="chart-tag">₹${pamt.toLocaleString('en-IN')} pending</span><button class="btn s" data-nav="clients">View clients</button></div></div>
-${(()=>{const paid=S.clients.reduce((a,x)=>a+Math.min(Number(x.budget||0),Number(x.advance||0)),0);const pending=pamt;const total=paid+pending;const pct=total?Math.round(paid/total*100):0;return total?`<div class="donut-wrap"><div class="donut" style="background:conic-gradient(#1769aa 0 ${pct}%,#eaf0f6 ${pct}% 100%)"><div class="donut-center">${pct}%<small>collected</small></div></div><div class="legend"><div class="legend-row"><i class="legend-dot" style="background:#1769aa"></i><span>Paid<br><b>₹${paid.toLocaleString('en-IN')}</b></span></div><div class="legend-row"><i class="legend-dot" style="background:#eaf0f6"></i><span>Pending<br><b>₹${pending.toLocaleString('en-IN')}</b></span></div></div></div>`:'<div class="empty-chart">Payment chart will appear when client payment details are added.</div>'})()}
+<div class="chart-card"><div class="chart-head"><div><h2>Payment overview</h2><p>Client payment status</p></div><div class="chart-actions"><span class="chart-tag">₹${clientMoney.pending.toLocaleString('en-IN')} pending · ₹${clientMoney.total.toLocaleString('en-IN')} total</span><button class="btn s" data-nav="clients">View clients</button></div></div>
+${(()=>{const paid=clientMoney.paid;const pending=clientMoney.pending;const total=clientMoney.total;const pct=total?Math.round(paid/total*100):0;return total?`<div class="donut-wrap"><div class="donut" style="background:conic-gradient(#1769aa 0 ${pct}%,#eaf0f6 ${pct}% 100%)"><div class="donut-center">${pct}%<small>collected</small></div></div><div class="legend"><div class="legend-row"><i class="legend-dot" style="background:#1769aa"></i><span>Paid<br><b>₹${paid.toLocaleString('en-IN')}</b></span></div><div class="legend-row"><i class="legend-dot" style="background:#eaf0f6"></i><span>Pending<br><b>₹${pending.toLocaleString('en-IN')}</b></span></div></div><div class="payment-reconcile">Client package total <b>₹${total.toLocaleString('en-IN')}</b> = received <b>₹${paid.toLocaleString('en-IN')}</b> + pending <b>₹${pending.toLocaleString('en-IN')}</b></div></div>`:'<div class="empty-chart">Payment chart will appear when client payment details are added.</div>'})()}
 </div></div>
 ${dashboardCalendarHTML()}
 <div class="two"><div class="pn"><h2>Due today</h2>${tl(due)}</div><div class="pn"><h2>Overdue</h2>${tl(over)}</div>
 <div class="pn"><h2>Calls to make</h2>${fu.length?fu.map(x=>`<div class="it"><div>${esc(x.client||'Unknown client')}<small>${esc(x.notes||'').slice(0,70)} · ${fmt(x.followup)}</small></div><button class="btn s" data-fdone="${x.id}">Mark done</button></div>`).join(''):'<div class="emp">No follow-ups pending.</div>'}</div>
 <div class="pn"><h2>WhatsApp follow-ups</h2>${ofu.length?ofu.map(x=>`<div class="it"><div>${esc(x.name||'No name')}<small>${esc(x.business||'')} · ${fmt(x.followup)}</small></div><button class="btn s" data-edit-outreach="${x.id}">Open</button></div>`).join(''):'<div class="emp">No WhatsApp follow-ups due.</div>'}</div>
-<div class="pn"><div class="panel-heading"><h2>Upcoming shoots</h2><button class="btn s" data-nav="clients">View all</button></div>${shoots.length?shoots.map(x=>{const rem=Math.max(0,Number(x.budget||0)-Number(x.advance||0));return`<div class="it"><div>${esc(x.name)}<small>${fmt(x.shoot)} · ${esc(x.location||'Location not set')}${x.crew?' · '+x.crew+' team':''}</small></div><span class="tg ${rem?'warn':''}">${!x.budget?'No amount':rem?'₹'+rem.toLocaleString('en-IN')+' due':'Paid'}</span></div>`}).join(''):'<div class="emp">No upcoming shoots. Add a shoot date in Clients.</div>'}</div>
+<div class="pn"><div class="panel-heading"><h2>Upcoming shoots</h2><button class="btn s" data-nav="clients">View all</button></div>${shoots.length?shoots.map(x=>{const rem=clientPayment(x).due;return`<div class="it"><div>${esc(x.name)}<small>${fmt(x.shoot)} · ${esc(x.location||'Location not set')}${x.crew?' · '+x.crew+' team':''}</small></div><span class="tg ${rem?'warn':''}">${!x.budget?'No amount':rem?'₹'+rem.toLocaleString('en-IN')+' due':'Paid'}</span></div>`}).join(''):'<div class="emp">No upcoming shoots. Add a shoot date in Clients.</div>'}</div>
 <div class="pn"><div class="panel-heading"><h2>Team overview</h2><button class="btn s" data-nav="team">View all</button></div>${Object.keys(Object.assign({},...S.team.map(t=>({[t.name]:1})),wl)).map(a=>`<div class="it"><div>${esc(a)}<small>${S.leads.filter(x=>x.owner===a).length} leads · ${S.clients.filter(x=>x.owner===a).length} clients</small></div><span class="tg">${wl[a]||0} open tasks</span></div>`).join('')||'<div class="emp">Add your team in the Team tab.</div>'}</div>
 <div class="pn"><h2>Payments to collect</h2>${pend.length?pend.map(x=>`<div class="it"><div>${esc(x.client.name||'No client')}<small>${esc(x.client.ptype||'One-time')} · ${x.client.phone?esc(x.client.phone):'No phone'}</small></div><button class="btn s" data-client-open="${x.client.id}">₹${x.due.toLocaleString('en-IN')} due · View</button></div>`).join(''):'<div class="emp">No pending client payments.</div>'}</div>
 <div class="pn"><h2>Complaints & service issues</h2>${S.complaints.filter(x=>!['Resolved','Closed'].includes(x.status)).slice(0,5).map(x=>`<div class="it"><div>${esc(x.client||'Client')}<small>${esc(x.category||'Issue')} · ${fmt(x.date)} · ${esc(x.details||'').slice(0,65)}</small></div><button class="btn s" data-nav="complaints">${esc(x.status||'Open')}</button></div>`).join('')||'<div class="emp">No open complaints. Great work!</div>'}</div>
@@ -464,13 +483,13 @@ if(view==='tasks'&&o.status==='Done'&&!wasDone){
  S.updates.unshift({id:uid(),date:today(),member:o.assignee||workspaceRole||'Team',done:'Completed task: '+(o.title||'Task'),pending:''});
 }
 if(view==='clients'){
- o.remaining=Math.max(0,Number(o.budget||0)-Number(o.advance||0));
+ o.remaining=clientPayment(o).due;
  const linked=S.invoices.filter(i=>i.clientId=== (existing?.id||'') || (String(i.client||'').trim().toLowerCase()===String(o.name||'').trim().toLowerCase()&&!i.clientId));
  if(linked.length===1){
   linked[0].clientId=existing.id;
-  linked[0].amount=Number(o.budget||0);
-  linked[0].advance=Number(o.advance||0);
-  linked[0].bal=Math.max(0,Number(o.budget||0)-Number(o.advance||0));
+  linked[0].amount=moneyValue(o.budget);
+  linked[0].advance=moneyValue(o.advance);
+  linked[0].bal=clientPayment(o).due;
   linked[0].status=linked[0].bal===0?'Paid':linked[0].advance>0?'Partly paid':'Pending';
   linked[0].paymentType=o.ptype||'One-time';
  }
@@ -782,13 +801,13 @@ function iwa(id){const b=ibuild(id);if(!b)return;
 sharePdf(b.doc,b.fname,b.ph,'Hi '+(b.r.client||'')+', here is invoice '+(b.r.no||'')+' from '+(accountData().brandName||BRAND)+'.\nTotal: '+inr(b.t.tot)+'\nReceived: '+inr(b.t.paid)+'\nBalance due: '+inr(b.t.bal)+(b.r.due?'\nDue date: '+fmtL(b.r.due):'')+'\nThe PDF has all the details.')}
 function clientPaymentReceipt(id){
 const c=S.clients.find(x=>x.id===id);if(!c)return;
-const total=Number(c.budget||0),paid=Number(c.advance||0),due=Math.max(0,total-paid);
+const {total,paid,due}=clientPayment(c);
 const amount=prompt('Payment received now (₹). Current due: ₹'+due.toLocaleString('en-IN'));if(amount===null)return;
 const n=Number(amount);if(!Number.isFinite(n)||n<=0||n>due){flash('Enter a valid amount not greater than the due payment.',1);return}
 const method=prompt('Payment method (Cash / UPI / Bank transfer)')||'Not specified';
 const paymentType=n>=due?'One-time':'Partly';
 const receipt={id:uid(),receiptNo:'RCT-'+Date.now().toString().slice(-7),date:today(),amount:n,method,paymentType};
-c.receipts=Array.isArray(c.receipts)?c.receipts:[];c.receipts.push(receipt);c.advance=paid+n;c.remaining=Math.max(0,total-Number(c.advance));c.ptype=c.remaining===0?'One-time':'Partly';
+c.receipts=Array.isArray(c.receipts)?c.receipts:[];c.receipts.push(receipt);c.advance=paid+n;c.remaining=clientPayment(c).due;c.ptype=c.remaining===0?'One-time':'Partly';
 const linkedInvoices=S.invoices.filter(i=>i.clientId===c.id||String(i.client||'').trim().toLowerCase()===String(c.name||'').trim().toLowerCase());
 if(linkedInvoices.length===1){const inv=linkedInvoices[0];inv.clientId=c.id;inv.amount=total;inv.advance=c.advance;inv.bal=c.remaining;inv.paymentType=c.ptype;inv.status=c.remaining===0?'Paid':'Partly paid';}
 save();downloadReceipt(c,receipt,total);render();flash('Payment saved and receipt generated');
@@ -800,7 +819,7 @@ const a=accountData(),W=d.internal.pageSize.getWidth(),H=d.internal.pageSize.get
 const ink=[20,20,20],muted=[102,98,88],line=[221,216,203],soft=[247,245,238],white=[255,255,255];
 const money=n=>'Rs. '+Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:2});
 const dateFmt=v=>v?new Date(v+'T00:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'}):'-';
-const received=Number(r.amount||0),packageTotal=Number(total||0),paid=Number(c.advance||0),balance=Math.max(0,packageTotal-paid);
+const received=moneyValue(r.amount),packageTotal=moneyValue(total),paid=clientPayment(c).paid,balance=clientPayment(c).due;
 const left=40,right=W-40,contentW=right-left;
 const text=(value,x,y,maxWidth,size=10,style='normal',color=ink)=>{
  d.setFont('helvetica',style);d.setFontSize(size);d.setTextColor(...color);
@@ -930,9 +949,7 @@ function clientProfile(id){
  const tasks=S.tasks.filter(x=>same(x.client));
  const complaints=S.complaints.filter(x=>same(x.client));
  const leads=S.leads.filter(x=>same(x.name)||same(x.client));
- const total=Number(c.budget||0);
- const paid=Number(c.advance||0);
- const due=Math.max(0,total-paid);
+ const {total,paid,due}=clientPayment(c);
  const interactions=Array.isArray(c.interactions)?c.interactions:[];
  const timeline=[
   ...interactions.map(x=>({date:x.date,type:x.type||'Interaction',note:x.note||''})),
@@ -946,10 +963,10 @@ function clientProfile(id){
  document.getElementById('modal').innerHTML=`<div class="ov"><div class="md client360">
  <div class="c360hero"><div><div style="font-size:11px;letter-spacing:1.5px;opacity:.8">CLIENT 360° PROFILE</div><h2>${esc(c.name||'Unnamed client')}</h2><p>${esc(c.ctype||'Client')} · ${esc(c.status||'')}</p><p>${esc(c.phone||'')}${c.email?' · '+esc(c.email):''}</p></div><button class="btn" data-close="1">Close ✕</button></div>
  <div class="bar" style="margin:0 0 12px"><button class="btn p" data-edit="${c.id}" data-kind="clients">Edit client</button><button class="btn" data-calllog="${c.id}">Log call</button><button class="btn" data-interaction="${c.id}">Add interaction</button><button class="btn" data-cinv="${c.id}">Create invoice</button><button class="btn" data-receipt="${c.id}">Payment receipt</button></div>
- <div class="c360stats"><div class="c360stat"><small>Client package</small><b>₹${Number(c.budget||0).toLocaleString('en-IN')}</b></div><div class="c360stat"><small>Invoice total</small><b>₹${total.toLocaleString('en-IN')}</b></div><div class="c360stat"><small>Received</small><b>₹${paid.toLocaleString('en-IN')}</b></div><div class="c360stat"><small>Balance due</small><b>₹${due.toLocaleString('en-IN')}</b></div></div>
+ <div class="c360stats"><div class="c360stat"><small>Client package</small><b>₹${clientPayment(c).total.toLocaleString('en-IN')}</b></div><div class="c360stat"><small>Package total</small><b>₹${total.toLocaleString('en-IN')}</b></div><div class="c360stat"><small>Received</small><b>₹${paid.toLocaleString('en-IN')}</b></div><div class="c360stat"><small>Balance due</small><b>₹${due.toLocaleString('en-IN')}</b></div></div>
  <div class="c360grid">
  <section class="c360panel"><h3>Client information</h3><div class="c360kv">${kv('Contact person',c.person)}${kv('Phone',c.phone)}${kv('Email',c.email)}${kv('Address / location',c.location)}${kv('Services',c.service)}${kv('Package',c.wpackage)}${kv('Shoot date',c.shoot)}${kv('Handled by',c.owner)}${kv('Payment type',c.ptype)}${kv('Status',c.status)}</div>${c.extra?`<p style="margin-top:12px"><b>Additional details</b><br>${esc(c.extra)}</p>`:''}</section>
- <section class="c360panel"><h3>Related records</h3><div class="c360kv">${kv('Invoices',invoices.length)}${kv('Calls',calls.length)}${kv('Tasks',tasks.length)}${kv('Complaints',complaints.length)}${kv('Linked leads',leads.length)}${kv('Client interactions',interactions.length)}</div><h3 style="margin-top:16px">Payment summary</h3><div class="c360kv">${kv('Advance recorded', '₹'+Number(c.advance||0).toLocaleString('en-IN'))}${kv('Client package balance','₹'+Math.max(0,Number(c.budget||0)-Number(c.advance||0)).toLocaleString('en-IN'))}</div></section>
+ <section class="c360panel"><h3>Related records</h3><div class="c360kv">${kv('Invoices',invoices.length)}${kv('Calls',calls.length)}${kv('Tasks',tasks.length)}${kv('Complaints',complaints.length)}${kv('Linked leads',leads.length)}${kv('Client interactions',interactions.length)}</div><h3 style="margin-top:16px">Payment summary</h3><div class="c360kv">${kv('Advance recorded', '₹'+clientPayment(c).paid.toLocaleString('en-IN'))}${kv('Client package balance','₹'+clientPayment(c).due.toLocaleString('en-IN'))}</div></section>
  <section class="c360panel" style="grid-column:1/-1"><h3>Activity timeline</h3><div class="c360timeline">${timeline.length?timeline.map(x=>`<div class="c360event"><b>${esc(x.type)}</b><br><small>${esc(x.date||'Date not set')}</small><div>${esc(x.note)}</div></div>`).join(''):'<div class="emp">No activity recorded yet. Add a call or interaction to start this client history.</div>'}</div></section>
  <section class="c360panel" style="grid-column:1/-1"><h3>Invoices & payment records</h3>${invoices.length?`<div class="tw"><table><thead><tr><th>Invoice</th><th>Date</th><th>Amount</th><th>Received</th><th>Status</th><th></th></tr></thead><tbody>${invoices.map(x=>`<tr><td>${esc(x.no||'—')}</td><td>${esc(x.date||'—')}</td><td>₹${Number(x.amount||0).toLocaleString('en-IN')}</td><td>₹${Number(x.advance||0).toLocaleString('en-IN')}</td><td>${esc(x.status||'')}</td><td><button class="btn s" data-ipdf="${x.id}">PDF</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="emp">No invoices linked by client name yet.</div>'}</section>
  </div></div></div>`;

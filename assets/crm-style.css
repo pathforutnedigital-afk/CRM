@@ -597,3 +597,15 @@ td{color:#344b62}
  .account-info-card .business-fields{grid-template-columns:1fr!important}
  .account-logo-card,.account-info-card{padding:16px!important}
 }
+
+/* Portal dropdown: always above table and fully inside viewport */
+.row-actions{position:static!important;overflow:visible!important}
+.row-menu{position:fixed!important;z-index:2147483000!important;right:auto!important;bottom:auto!important;
+ width:min(220px,calc(100vw - 24px));max-width:calc(100vw - 24px);
+ max-height:min(65vh,360px);overflow-y:auto;overflow-x:hidden;
+ background:#fff!important;opacity:1!important;visibility:visible;
+ box-shadow:0 18px 46px rgba(12,35,58,.24)!important;border:1px solid #d8e3ee!important;
+ border-radius:11px!important;padding:6px!important}
+.row-menu-item,.row-menu-link{display:flex!important;width:100%;white-space:normal!important;overflow-wrap:anywhere;
+ min-height:36px;padding:9px 11px!important;font-size:12px!important;color:#253b50!important}
+.row-menu-item.danger{color:#b83243!important}

@@ -291,6 +291,7 @@ function pageLabel(k){return ({dashboard:'Home dashboard',quote:'Quotation build
 function setView(k,push=true){if(!ORDER.includes(k))k='dashboard';view=k;term='';mem='';tab='';if(push&&location.hash!=='#'+k)history.pushState({view:k},'', '#'+k);render();window.scrollTo({top:0,behavior:'smooth'});}
 window.addEventListener('hashchange',()=>{if(!tok)return;const k=location.hash.replace(/^#/, '');if(ORDER.includes(k)&&k!==view){view=k;term='';mem='';tab='';render();}});
 function render(){
+document.querySelectorAll('.row-menu[data-row-menu]').forEach(x=>{if(x.parentElement===document.body)x.remove();});
 const groups=[
  {title:'WORKSPACE',items:['dashboard']},
  {title:'CUSTOMER MANAGEMENT',items:['leads','clients','calls','tasks','updates']},
@@ -332,30 +333,43 @@ const t=[m.f.map(f=>q(f[1])).join(',')].concat(S[view].map(r=>m.f.map(f=>q(r[f[0
 dl('\ufeff'+t,view+'.csv','text/csv')}
 function dl(txt,name,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove()}
 document.addEventListener('click',e=>{
- if(e.target.closest('.row-actions'))return;
- document.querySelectorAll('.row-menu').forEach(x=>x.hidden=true);
+ if(e.target.closest('.row-actions,.row-menu'))return;
+ document.querySelectorAll('.row-menu').forEach(x=>{x.hidden=true;x.style.visibility='';});
  document.querySelectorAll('.row-more').forEach(x=>x.setAttribute('aria-expanded','false'));
 });
+window.addEventListener('resize',()=>{document.querySelectorAll('.row-menu').forEach(x=>x.hidden=true);document.querySelectorAll('.row-more').forEach(x=>x.setAttribute('aria-expanded','false'));});
+window.addEventListener('scroll',()=>{document.querySelectorAll('.row-menu').forEach(x=>x.hidden=true);document.querySelectorAll('.row-more').forEach(x=>x.setAttribute('aria-expanded','false'));},true);
 document.addEventListener('click',e=>{
 const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+if(b.closest('.row-menu')){const rm=b.closest('.row-menu');rm.hidden=true;rm.style.visibility='';document.querySelectorAll('.row-more').forEach(x=>x.setAttribute('aria-expanded','false'));}
 if(d.more){
  const menu=document.querySelector(`[data-row-menu="${CSS.escape(d.more)}"]`);
  document.querySelectorAll('.row-menu').forEach(x=>{if(x!==menu)x.hidden=true});
  document.querySelectorAll('.row-more').forEach(x=>{if(x!==b)x.setAttribute('aria-expanded','false')});
  if(menu){
-   menu.hidden=!menu.hidden;
-   b.setAttribute('aria-expanded',String(!menu.hidden));
-   if(!menu.hidden){
-     menu.style.position='fixed';menu.style.zIndex='9999';menu.style.right='auto';menu.style.bottom='auto';
-     menu.style.maxHeight='min(70vh, 420px)';menu.style.overflowY='auto';
-     const r=b.getBoundingClientRect(),w=Math.min(210,window.innerWidth-24);
-     menu.style.width=w+'px';
+   const opening=menu.hidden;
+   if(opening){
+     // Move the menu to body so table overflow/stacking contexts cannot clip it.
+     if(menu.parentElement!==document.body)document.body.appendChild(menu);
+     menu.hidden=false;
+     menu.style.position='fixed';menu.style.zIndex='2147483000';
+     menu.style.right='auto';menu.style.bottom='auto';menu.style.left='12px';menu.style.top='12px';
+     menu.style.width='min(220px, calc(100vw - 24px))';
+     menu.style.maxWidth='calc(100vw - 24px)';
+     menu.style.maxHeight='min(65vh, 360px)';menu.style.overflowY='auto';
+     menu.style.visibility='hidden';
+     const r=b.getBoundingClientRect(),mr=menu.getBoundingClientRect();
+     const w=Math.min(mr.width||220,window.innerWidth-24);
      const left=Math.max(12,Math.min(window.innerWidth-w-12,r.right-w));
-     const estimated=Math.min(menu.scrollHeight||240,window.innerHeight*.7);
+     const h=Math.min(mr.height||180,window.innerHeight-24);
      let top=r.bottom+6;
-     if(top+estimated>window.innerHeight-12)top=Math.max(12,r.top-estimated-6);
-     menu.style.left=left+'px';menu.style.top=top+'px';
-   }else{menu.style.left='';menu.style.top='';}
+     if(top+h>window.innerHeight-12)top=r.top-h-6;
+     top=Math.max(12,Math.min(window.innerHeight-h-12,top));
+     menu.style.left=left+'px';menu.style.top=top+'px';menu.style.visibility='visible';
+     b.setAttribute('aria-expanded','true');
+   }else{
+     menu.hidden=true;menu.style.visibility='';b.setAttribute('aria-expanded','false');
+   }
  }
  return;
 }

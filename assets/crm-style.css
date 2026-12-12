@@ -697,3 +697,15 @@ button.cal-cell:hover{border-color:#7eafd5;box-shadow:0 4px 12px rgba(20,75,120,
 
 .payment-reconcile{margin-top:14px;padding:9px 11px;border-radius:8px;background:#f5f9fd;border:1px solid #e0ebf4;font-size:10px;color:#61778b;display:flex;gap:5px;flex-wrap:wrap;align-items:center}
 .payment-reconcile b{color:#163b5a}
+
+.client-payment-ledger{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0 16px;padding:14px;background:#f5f9fd;border:1px solid #dce8f2;border-radius:12px}
+.client-payment-ledger>div{display:flex;flex-direction:column;gap:5px;min-width:0}
+.client-payment-ledger small{font-size:10px;color:#63798d}
+.client-payment-ledger b{font-size:17px;color:#123653;overflow-wrap:anywhere}
+@media(max-width:760px){.client-payment-ledger{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Photography studio modules */
+.production-progress{height:7px;background:#e7eef5;border-radius:20px;overflow:hidden;min-width:70px}
+.production-progress span{display:block;height:100%;background:#2878b8;border-radius:20px}
+.studio-module-note{padding:12px 14px;border:1px solid #d7e5f1;background:#f5faff;border-radius:10px;color:#49657c;font-size:11px;line-height:1.55;margin-bottom:14px}
+@media(max-width:760px){#main table{min-width:760px}}

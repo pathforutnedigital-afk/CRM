@@ -33,5 +33,3 @@ Validation
 - JavaScript syntax checked with Node.js.
 - Static checks confirmed the new record kinds are initialized and included in the data loader.
 - Live browser, Cloudflare deployment, Supabase RLS and multi-user concurrency testing have not been performed. Test in a staging workspace before production deployment.
-
-11. Native WhatsApp CRM (Phase 1 & 2): Official Meta Cloud API connection per workspace, encrypted token storage, webhook ingestion, shared inbox, text sending, conversation status and team assignment. See WHATSAPP_PHASE_1_2_SETUP.md and supabase/ for migration and Edge Functions. Requires Supabase Edge Function deployment and Meta configuration; not active until those steps are completed.
